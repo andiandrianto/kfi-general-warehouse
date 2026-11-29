@@ -292,7 +292,7 @@
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
                             <span class="text-2xl">📦</span>
-                            <span class="text-lg font-extrabold text-white tracking-tight">Admin</span>
+                            <span id="sidebar-role-title" class="text-lg font-extrabold text-white tracking-tight">Admin</span>
                         </div>
                         <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-400 hover:text-white">
                             <i data-lucide="x" class="w-5 h-5"></i>
@@ -432,7 +432,7 @@
 
                     <!-- Gradient Welcome Banner -->
                     <div class="rounded-2xl bg-gradient-to-r from-[#667eea] to-[#764ba2] p-6 text-white shadow-md">
-                        <h3 class="text-lg sm:text-xl font-bold flex items-center gap-2">
+                        <h3 id="dashboard-welcome-title" class="text-lg sm:text-xl font-bold flex items-center gap-2">
                             <span>👋</span>
                             <span>Selamat Datang, Administrator!</span>
                         </h3>
@@ -2400,6 +2400,14 @@
 
             const labelEl = document.getElementById('sidebar-username-label');
             if (labelEl) labelEl.textContent = `${displayUser} (${userObj.Username})`;
+
+            const sidebarRoleTitleEl = document.getElementById('sidebar-role-title');
+            if (sidebarRoleTitleEl) sidebarRoleTitleEl.textContent = roleLabel;
+
+            const welcomeTitleEl = document.getElementById('dashboard-welcome-title');
+            if (welcomeTitleEl) {
+                welcomeTitleEl.innerHTML = `<span>👋</span><span>Selamat Datang, ${escapeHtml(displayUser)}!</span>`;
+            }
 
             const roleBadgeEl = document.querySelector('#admin-sidebar .bg-indigo-500');
             if (roleBadgeEl) {
