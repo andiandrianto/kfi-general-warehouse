@@ -129,10 +129,15 @@
             <!-- Emblem -->
             <div class="flex flex-col items-center text-center mb-7">
                 <div class="relative mb-4">
-                    <div class="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-indigo-500 to-purple-500 shadow-lg shadow-indigo-500/20">
-                        <img id="warehouse-logo-img" src="" alt="General Warehouse" class="w-full h-full rounded-full object-cover bg-white">
+                    <div class="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-indigo-500 to-purple-500 shadow-lg shadow-indigo-500/20 overflow-hidden">
+                        <svg id="warehouse-logo-svg" viewBox="0 0 160 160" class="w-full h-full rounded-full bg-[#eef2ff]" role="img" aria-label="General Warehouse">
+                            <rect width="160" height="160" fill="#eef2ff" />
+                            <path d="M24 72 L80 32 L136 72 L124 72 L124 128 L36 128 L36 72 Z" fill="#4f46e5" />
+                            <rect x="64" y="86" width="32" height="42" rx="4" fill="#eef2ff" />
+                            <circle cx="80" cy="60" r="10" fill="#fbbf24" />
+                        </svg>
                     </div>
-                    <div class="w-8 h-8 rounded-full bg-[#242842] border-2 border-[#161929] flex items-center justify-center text-amber-400 shadow-md absolute -bottom-1 -right-1">
+                    <div class="w-7 h-7 rounded-full bg-[#242842] border-2 border-[#161929] flex items-center justify-center text-amber-400 shadow-md absolute bottom-0 right-0">
                         <i data-lucide="lock" class="w-3.5 h-3.5"></i>
                     </div>
                 </div>
@@ -292,7 +297,7 @@
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
                             <span class="text-2xl">📦</span>
-                            <span class="text-lg font-extrabold text-white tracking-tight">Admin</span>
+                            <span id="sidebar-role-title" class="text-lg font-extrabold text-white tracking-tight">Admin</span>
                         </div>
                         <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-400 hover:text-white">
                             <i data-lucide="x" class="w-5 h-5"></i>
@@ -306,7 +311,7 @@
                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500 text-white shadow-2xs">
                             <i data-lucide="shield-check" class="w-3 h-3"></i> Admin
                         </span>
-                        <span id="shared-sync-status-badge" onclick="openSharedStorageModal()" title="Klik untuk atur Penyimpanan Bersama"
+                        <span id="shared-sync-status-badge" onclick="handleSharedStatusClick(event)" title="Klik untuk atur Penyimpanan Bersama"
                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 cursor-pointer hover:bg-amber-500/30 transition">
                             <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
                             <span>Lokal Saja</span>
@@ -359,6 +364,7 @@
                         class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-sidebar-hover hover:text-white transition">
                         <span class="text-base">✉️</span>
                         <span>Kirim Pesan</span>
+                        <span id="sidebar-unread-msg-badge" class="hidden ml-auto px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500 text-white">0</span>
                     </button>
 
                     <div class="pt-4">
@@ -384,7 +390,7 @@
                 <button type="button" onclick="toggleMobileSidebar(true)" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
-                <span class="font-bold text-sm text-slate-800">General Warehouse Admin</span>
+                <span id="mobile-header-title" class="font-bold text-sm text-slate-800">General Warehouse Admin</span>
                 <button type="button" onclick="triggerManualRefresh()" class="p-2 rounded-xl text-indigo-600 hover:bg-indigo-50">
                     <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                 </button>
@@ -404,12 +410,6 @@
                                     <span>📊</span>
                                     <span>Dashboard</span>
                                 </h2>
-                                <button type="button" onclick="triggerManualRefresh()" title="Klik untuk refresh sekarang"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100 transition">
-                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                    <span>Auto Refresh</span>
-                                    <span id="refresh-countdown" class="font-bold tabular-nums">30s</span>
-                                </button>
                             </div>
                         </div>
 
@@ -431,11 +431,8 @@
                     <div class="rounded-2xl bg-gradient-to-r from-[#667eea] to-[#764ba2] p-6 text-white shadow-md">
                         <h3 class="text-lg sm:text-xl font-bold flex items-center gap-2">
                             <span>👋</span>
-                            <span>Selamat Datang, Administrator!</span>
+                            <span id="dashboard-welcome-title">Selamat Datang, Administrator!</span>
                         </h3>
-                        <p class="text-xs sm:text-sm text-indigo-100 mt-1">
-                            Gunakan menu di sebelah kiri atau shortcut di bawah untuk mengelola data produk.
-                        </p>
                     </div>
 
                     <!-- 5 Shortcut Action Cards -->
@@ -468,15 +465,16 @@
                         </button>
 
                         <button type="button" onclick="openMessageModal()"
-                            class="w-full bg-sky-50/70 hover:bg-sky-50 border-2 border-sky-300 rounded-2xl p-3.5 sm:p-4 flex flex-row sm:flex-col items-center justify-start sm:justify-center text-left sm:text-center gap-3 sm:gap-2 shadow-2xs hover:shadow-sm transition cursor-pointer">
-                            <span class="text-2xl shrink-0">✉️</span>
-                            <div class="flex items-center justify-between sm:justify-center gap-1.5 flex-wrap flex-1 sm:flex-initial">
-                                <span class="text-xs font-bold text-slate-800">Kirim Pesan</span>
-                                <kbd class="px-1.5 py-0.5 text-[10px] font-semibold bg-white/90 text-slate-500 border border-slate-200 rounded">Ctrl+4</kbd>
-                            </div>
-                        </button>
+                        class="w-full bg-sky-50/70 hover:bg-sky-50 border-2 border-sky-300 rounded-2xl p-3.5 sm:p-4 flex flex-row sm:flex-col items-center justify-start sm:justify-center text-left sm:text-center gap-3 sm:gap-2 shadow-2xs hover:shadow-sm transition cursor-pointer">
+                        <span class="text-2xl shrink-0">✉️</span>
+                        <div class="flex items-center justify-between sm:justify-center gap-1.5 flex-wrap flex-1 sm:flex-initial">
+                            <span class="text-xs font-bold text-slate-800">Kirim Pesan</span>
+                            <span id="dashboard-unread-msg-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white">0 baru</span>
+                            <kbd class="px-1.5 py-0.5 text-[10px] font-semibold bg-white/90 text-slate-500 border border-slate-200 rounded">Ctrl+4</kbd>
+                        </div>
+                    </button>
 
-                        <button type="button" onclick="openProductModal()"
+                    <button type="button" onclick="openProductModal()"
                             class="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl p-3.5 sm:p-4 flex flex-row sm:flex-col items-center justify-start sm:justify-center text-left sm:text-center gap-3 sm:gap-2 shadow-2xs hover:shadow-sm transition cursor-pointer">
                             <span class="text-2xl text-indigo-600 font-bold shrink-0">➕</span>
                             <div class="flex items-center justify-between sm:justify-center gap-1.5 flex-wrap flex-1 sm:flex-initial">
@@ -564,105 +562,108 @@
                      VIEW 2: KATALOG PRODUK
                      ========================================== -->
                 <section id="view-catalog" class="hidden space-y-5">
-                    <!-- Catalog Main Card -->
-                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-5">
-                        <!-- Top Toolbar -->
-                        <div class="flex flex-col gap-3.5">
-                            <div class="flex flex-wrap items-center justify-between gap-2.5">
-                                <div class="flex items-center gap-2.5 flex-wrap">
-                                    <span class="text-xl">📷</span>
-                                    <h3 class="text-lg font-extrabold text-slate-800">Katalog Produk</h3>
-                                    <span id="catalog-count-label" class="text-sm font-semibold text-slate-400">(0 item)</span>
-                                    <span id="catalog-shared-indicator" onclick="openSharedStorageModal()"
-                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 transition cursor-pointer">
-                                        <i data-lucide="cloud" class="w-3 h-3"></i>
-                                        <span>Mode Lokal</span>
-                                    </span>
-                                </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                                    <span>📋</span>
+                                    <span>Katalog Produk</span>
+                                </h2>
+                                <span id="catalog-count-label" class="text-sm font-bold text-slate-400">(0 item)</span>
+                                <span id="catalog-shared-indicator" onclick="handleSharedStatusClick(event)" title="Klik untuk atur Penyimpanan Bersama"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 cursor-pointer hover:bg-indigo-50 hover:text-indigo-700 transition">
+                                    <i data-lucide="cloud" class="w-3 h-3"></i>
+                                    <span>Mode Lokal</span>
+                                </span>
                             </div>
 
-                            <div class="flex flex-wrap items-center gap-2">
-                                <!-- Search -->
-                                <div class="relative flex-1 min-w-[180px] sm:max-w-[230px]">
-                                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
-                                        <i data-lucide="search" class="w-4 h-4"></i>
-                                    </span>
-                                    <input type="text" id="search-input" placeholder="Cari produk, kode, rak..."
-                                        class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
-                                </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <button type="button" onclick="refreshCatalogData()"
+                                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-indigo-600 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                    <span>Refresh</span>
+                                </button>
+                                <button type="button" onclick="openNonCodeRequestModal()"
+                                    class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer">
+                                    <span>+ Request Barang Non Code</span>
+                                </button>
+                                <button type="button" onclick="openCartDrawer()"
+                                    class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition cursor-pointer">
+                                    <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>
+                                    <span>Keranjang</span>
+                                    <span id="cart-badge-count" class="px-1.5 py-0.2 rounded-full text-[11px] font-extrabold bg-rose-500 text-white">0</span>
+                                </button>
+                            </div>
+                        </div>
 
-                                <!-- Category Combo -->
+                        <!-- Search & Filters Bar -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-1">
+                            <div class="lg:col-span-5 relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
+                                    <i data-lucide="search" class="w-4 h-4"></i>
+                                </span>
+                                <input type="text" id="search-input" placeholder="Cari produk, kode, rak..."
+                                    class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                            </div>
+
+                            <div class="lg:col-span-3">
                                 <select id="filter-category" onchange="selectCategory(this.value)"
-                                    class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 shrink-0">
+                                    class="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
                                     <option value="ALL">Semua Kategori</option>
                                 </select>
+                            </div>
 
-                                <!-- Rack Filter -->
-                                <select id="filter-rack" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 shrink-0">
+                            <div class="lg:col-span-2">
+                                <select id="filter-rack"
+                                    class="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
                                     <option value="ALL">Semua Rak</option>
                                 </select>
+                            </div>
 
-                                <!-- List / Grid Toggle -->
-                                <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0">
-                                    <button type="button" id="btn-view-list" onclick="setCatalogViewMode('list')" title="List View"
-                                        class="p-1.5 rounded-lg bg-white text-indigo-600 shadow-2xs transition">
+                            <div class="lg:col-span-2 flex items-center justify-end gap-2">
+                                <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+                                    <button type="button" id="btn-view-list" onclick="setCatalogViewMode('list')" title="Tampilan List"
+                                        class="p-2 rounded-lg bg-white text-indigo-600 shadow-2xs transition cursor-pointer">
                                         <i data-lucide="list" class="w-4 h-4"></i>
                                     </button>
-                                    <button type="button" id="btn-view-grid" onclick="setCatalogViewMode('grid')" title="Grid View"
-                                        class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition">
+                                    <button type="button" id="btn-view-grid" onclick="setCatalogViewMode('grid')" title="Tampilan Grid"
+                                        class="p-2 rounded-lg text-slate-500 hover:text-slate-800 transition cursor-pointer">
                                         <i data-lucide="layout-grid" class="w-4 h-4"></i>
                                     </button>
                                 </div>
-
-                                <!-- Refresh -->
-                                <button type="button" onclick="refreshCatalogData()"
-                                    class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition shrink-0 cursor-pointer">
-                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-600"></i>
-                                    <span>Refresh</span>
-                                </button>
-
-                                <!-- Request Barang Non Code -->
-                                <button type="button" onclick="openNonCodeRequestModal()"
-                                    class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-2xs transition shrink-0 cursor-pointer">
-                                    <span>+ Request Barang Non Code</span>
-                                </button>
-
-                                <!-- Keranjang -->
-                                <button type="button" onclick="openCartDrawer()"
-                                    class="px-3 py-2 rounded-xl bg-[#667eea] hover:bg-indigo-600 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-2xs transition shrink-0 cursor-pointer">
-                                    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-                                    <span>Keranjang</span>
-                                    <span id="cart-badge-count" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500 text-white">0</span>
-                                </button>
                             </div>
                         </div>
+                    </div>
 
-                        <!-- Product Cards List/Grid -->
-                        <div id="catalog-cards-container" class="space-y-3.5"></div>
+                    <!-- Catalog Cards Container -->
+                    <div id="catalog-cards-container" class="space-y-3.5"></div>
 
-                        <!-- Pagination Footer -->
-                        <div id="catalog-pagination-bar" class="hidden pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100">
-                            <div class="flex items-center gap-2">
-                                <span id="catalog-page-info" class="text-xs font-medium text-slate-500 tabular-nums"></span>
+                    <!-- Empty State -->
+                    <div id="catalog-empty-state" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+                        <div class="text-3xl">🔎</div>
+                        <p class="text-sm font-bold text-slate-700">Tidak ada produk yang sesuai dengan filter</p>
+                        <button type="button" onclick="resetFilters()"
+                            class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer">
+                            Reset Filter
+                        </button>
+                    </div>
+
+                    <!-- Catalog Pagination Bar -->
+                    <div id="catalog-pagination-bar" class="hidden bg-white rounded-2xl border border-slate-200/80 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 text-xs text-slate-600">
+                            <span id="catalog-page-info" class="font-semibold">Menampilkan 0-0 dari 0 item</span>
+                            <label class="inline-flex items-center gap-1.5">
+                                <span>Per halaman:</span>
                                 <select id="catalog-page-size" onchange="changeCatalogPageSize(this.value)"
-                                    class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                    <option value="20">20 / hal</option>
-                                    <option value="40">40 / hal</option>
-                                    <option value="60" selected>60 / hal</option>
-                                    <option value="100">100 / hal</option>
+                                    class="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 font-bold text-slate-700">
+                                    <option value="30">30</option>
+                                    <option value="60" selected>60</option>
+                                    <option value="120">120</option>
+                                    <option value="250">250</option>
                                 </select>
-                            </div>
-                            <div id="catalog-page-controls" class="flex items-center gap-1.5 flex-wrap justify-center"></div>
+                            </label>
                         </div>
-
-                        <!-- Empty State -->
-                        <div id="catalog-empty-state" class="hidden py-12 text-center space-y-3">
-                            <div class="text-4xl">🔍</div>
-                            <p class="text-sm font-semibold text-slate-700">Tidak ada produk yang cocok dengan filter</p>
-                            <button type="button" onclick="resetFilters()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
-                                Reset Filter
-                            </button>
-                        </div>
+                        <div id="catalog-page-controls" class="flex items-center gap-1 flex-wrap justify-center"></div>
                     </div>
                 </section>
 
@@ -670,39 +671,50 @@
                      VIEW 3: STOK OPNAME
                      ========================================== -->
                 <section id="view-opname" class="hidden space-y-5">
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-2xl font-extrabold text-slate-800 flex items-center gap-2">
-                                <span>📈</span>
-                                <span>Stok Opname</span>
-                            </h2>
-                        </div>
-                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                            <div class="relative w-full sm:w-72">
-                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
-                                    <i data-lucide="search" class="w-4 h-4"></i>
-                                </span>
-                                <input type="text" id="opname-search-input" oninput="handleOpnameSearchInput()" placeholder="Cari nama barang, SKU, rak..."
-                                    class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                                    <span>📈</span>
+                                    <span>Stok Opname</span>
+                                </h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Klik baris atau tombol qty fisik untuk mencatat hasil perhitungan fisik barang</p>
                             </div>
-                            <button type="button" onclick="openResetOpnameConfirmModal()"
-                                class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition cursor-pointer shrink-0">
-                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                                <span>Reset Qty Fisik</span>
-                            </button>
-                            <button type="button" onclick="exportOpnameToCSV()"
-                                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition cursor-pointer shrink-0">
-                                <i data-lucide="download" class="w-4 h-4"></i>
-                                <span>Export Stok Opname</span>
-                            </button>
+
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <button type="button" onclick="syncOpnameFromSpreadsheet(true)"
+                                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-indigo-600 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                    <span>Sync Sheet</span>
+                                </button>
+                                <button type="button" onclick="exportOpnameToCSV()"
+                                    class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                    <span>Export CSV</span>
+                                </button>
+                                <button type="button" onclick="openResetOpnameConfirmModal()"
+                                    class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                    <span>Reset Qty Fisik</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="relative max-w-md">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
+                                <i data-lucide="search" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="opname-search-input" oninput="handleOpnameSearchInput()"
+                                placeholder="Cari SKU, nama barang, atau rak opname..."
+                                class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
                         </div>
                     </div>
 
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-sm">
+                            <table class="w-full text-left border-collapse">
                                 <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                                         <th class="py-3.5 px-4">Produk</th>
                                         <th class="py-3.5 px-4">Rak</th>
                                         <th class="py-3.5 px-4 text-center">Stok Sistem</th>
@@ -711,21 +723,24 @@
                                         <th class="py-3.5 px-4 text-center">Waktu SO</th>
                                     </tr>
                                 </thead>
-                                <tbody id="opname-table-body" class="divide-y divide-slate-100"></tbody>
+                                <tbody id="opname-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                             </table>
                         </div>
-                        <div id="opname-pagination-bar" class="hidden px-4 py-3 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-                            <div class="flex items-center gap-2">
-                                <span id="opname-page-info" class="text-xs font-medium text-slate-500 tabular-nums"></span>
-                                <select id="opname-page-size" onchange="changeOpnamePageSize(this.value)"
-                                    class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                    <option value="25">25 / hal</option>
-                                    <option value="50">50 / hal</option>
-                                    <option value="80" selected>80 / hal</option>
-                                    <option value="100">100 / hal</option>
-                                </select>
+
+                        <div id="opname-pagination-bar" class="hidden bg-slate-50/70 px-4 py-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 text-xs text-slate-600">
+                                <span id="opname-page-info" class="font-semibold">Menampilkan 0-0 dari 0 produk</span>
+                                <label class="inline-flex items-center gap-1.5">
+                                    <span>Baris:</span>
+                                    <select id="opname-page-size" onchange="changeOpnamePageSize(this.value)"
+                                        class="px-2 py-1 rounded-lg border border-slate-200 bg-white font-bold text-slate-700">
+                                        <option value="40">40</option>
+                                        <option value="80" selected>80</option>
+                                        <option value="160">160</option>
+                                    </select>
+                                </label>
                             </div>
-                            <div id="opname-page-controls" class="flex items-center gap-1.5 flex-wrap"></div>
+                            <div id="opname-page-controls" class="flex items-center gap-1.5"></div>
                         </div>
                     </div>
                 </section>
@@ -734,72 +749,78 @@
                      VIEW 4: DAFTAR PERMINTAAN
                      ========================================== -->
                 <section id="view-requests" class="hidden space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-2xl font-extrabold text-slate-800 flex items-center gap-2">
+                            <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
                                 <span>📝</span>
                                 <span>Daftar Permintaan</span>
                             </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Kelola pengajuan permintaan barang dari divisi, cabang, maupun toko</p>
                         </div>
 
                         <div class="flex items-center gap-2 flex-wrap">
-                            <button type="button" onclick="syncRequestsFromSpreadsheet(true)"
-                                class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer">
-                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-600"></i>
-                                <span>Sync Sheet</span>
-                            </button>
                             <select id="filter-request-status" onchange="renderRequestsTable()"
-                                class="px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl text-slate-700">
+                                class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <option value="ALL">Semua Status</option>
                                 <option value="Pending">Pending</option>
                                 <option value="Approved">Approved</option>
                                 <option value="Rejected">Rejected</option>
                             </select>
+                            <button type="button" onclick="syncRequestsFromSpreadsheet(true)"
+                                class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                <span>Sync</span>
+                            </button>
+                            <button type="button" onclick="openNewRequestModal()"
+                                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>Buat Permintaan</span>
+                            </button>
                         </div>
                     </div>
 
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-sm">
+                            <table class="w-full text-left border-collapse">
                                 <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
-                                        <th class="py-3.5 px-4">ID / Tanggal</th>
+                                    <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3.5 px-4">ID &amp; Tanggal</th>
                                         <th class="py-3.5 px-4">Divisi / Cabang</th>
-                                        <th class="py-3.5 px-4">Nama Barang</th>
-                                        <th class="py-3.5 px-4 text-center">Jumlah</th>
+                                        <th class="py-3.5 px-4">Barang &amp; Keterangan</th>
+                                        <th class="py-3.5 px-4 text-center">Qty Minta</th>
                                         <th class="py-3.5 px-4 text-center">Qty Approve</th>
                                         <th class="py-3.5 px-4 text-center">Status</th>
                                         <th class="py-3.5 px-4 text-right">Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody id="requests-table-body" class="divide-y divide-slate-100"></tbody>
+                                <tbody id="requests-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                             </table>
                         </div>
                     </div>
                 </section>
 
                 <!-- ==========================================
-                     VIEW 5: MANAJEMEN USER (SHEET "User")
+                     VIEW 5: MANAJEMEN USER
                      ========================================== -->
                 <section id="view-users" class="hidden space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-2xl font-extrabold text-slate-800 flex items-center gap-2">
+                            <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
                                 <span>👥</span>
                                 <span>Manajemen User</span>
                             </h2>
-                            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Kelola akun terdaftar di sheet <strong class="text-slate-700">"User"</strong> — hanya user terdaftar &amp; aktif yang dapat login</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Kelola akun pengguna, role akses, dan status aktif pada sheet User</p>
                         </div>
 
                         <div class="flex items-center gap-2 flex-wrap">
                             <button type="button" onclick="syncUsersFromSpreadsheet(true)"
-                                class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer">
+                                class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-600"></i>
-                                <span>Sync Sheet User</span>
+                                <span>Sync User</span>
                             </button>
                             <button type="button" onclick="openUserFormModal()"
-                                class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer">
-                                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
                                 <span>Tambah User</span>
                             </button>
                         </div>
@@ -807,9 +828,9 @@
 
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-sm">
+                            <table class="w-full text-left border-collapse">
                                 <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                                         <th class="py-3.5 px-4">Username</th>
                                         <th class="py-3.5 px-4">Nama Lengkap</th>
                                         <th class="py-3.5 px-4">Email</th>
@@ -819,24 +840,121 @@
                                         <th class="py-3.5 px-4 text-right">Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody id="users-table-body" class="divide-y divide-slate-100"></tbody>
+                                <tbody id="users-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                             </table>
                         </div>
                     </div>
                 </section>
+
             </main>
         </div>
     </div>
 
     <!-- ==========================================
-         MODAL 1: TAMBAH / EDIT DATA PRODUK
+         MODAL 2: KIRIM PESAN & KOTAK PESAN
+         ========================================== -->
+    <div id="message-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" onclick="closeMessageModal()"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto">
+            <div class="flex min-h-full items-center justify-center p-4">
+                <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl border border-slate-200 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between" data-popup-drag-handle>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-base font-bold text-slate-900">✉️ Kirim Pesan &amp; Kotak Masuk</h3>
+                            <span id="modal-unread-msg-pill" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">0 belum dibaca</span>
+                        </div>
+                        <button type="button" onclick="closeMessageModal()" class="text-slate-400 hover:text-slate-600">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Mode Tab: Kirim Pesan Baru vs Pesan User Login -->
+                    <div class="px-6 pt-3 bg-slate-50/70 border-b border-slate-100 flex items-center gap-2">
+                        <button type="button" id="msg-tab-compose" onclick="switchMessageModalTab('compose')"
+                            class="px-3.5 py-2 text-xs font-bold rounded-t-xl bg-white text-indigo-600 border-t border-x border-slate-200 transition cursor-pointer">
+                            Kirim Pesan
+                        </button>
+                        <button type="button" id="msg-tab-inbox" onclick="switchMessageModalTab('inbox')"
+                            class="px-3.5 py-2 text-xs font-bold rounded-t-xl text-slate-600 hover:text-slate-900 inline-flex items-center gap-1.5 transition cursor-pointer">
+                            <span>Pesan Saya</span>
+                            <span id="tab-inbox-unread-count" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-rose-500 text-white">0</span>
+                        </button>
+                    </div>
+
+                    <!-- Tab 1: Form Kirim Pesan -->
+                    <form id="message-compose-form" onsubmit="handleSendMessage(event)">
+                        <div class="p-6 space-y-4">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <label class="block text-xs font-semibold text-slate-700">
+                                        Tujuan User Aktif <span class="text-rose-500">*</span>
+                                    </label>
+                                    <div class="flex items-center gap-2 text-[11px]">
+                                        <button type="button" onclick="selectAllActiveMessageRecipients(true)" class="font-bold text-indigo-600 hover:underline cursor-pointer">
+                                            Pilih Semua Aktif
+                                        </button>
+                                        <span class="text-slate-300">|</span>
+                                        <button type="button" onclick="selectAllActiveMessageRecipients(false)" class="font-semibold text-slate-500 hover:text-slate-700 cursor-pointer">
+                                            Bersihkan
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 text-xs font-bold text-indigo-900 cursor-pointer mb-2">
+                                    <input type="checkbox" id="msg-send-to-all-active" onchange="toggleSendToAllActiveUsers(this.checked)"
+                                        class="w-4 h-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span>Kirim ke Semua User Aktif</span>
+                                    <span id="msg-active-users-count" class="ml-auto px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-600 text-white">0 aktif</span>
+                                </label>
+
+                                <div id="msg-active-users-checklist" class="max-h-40 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-slate-50/50 p-1.5"></div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Isi Pesan <span class="text-rose-500">*</span></label>
+                                <textarea id="msg-body" rows="3" required placeholder="Tulis pengumuman stok, permintaan, atau informasi pengiriman..."
+                                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 px-6 py-3.5 flex justify-end gap-2 border-t border-slate-100">
+                            <button type="button" onclick="closeMessageModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 cursor-pointer">Batal</button>
+                            <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer">Kirim Pesan</button>
+                        </div>
+                    </form>
+
+                    <!-- Tab 2: Daftar Pesan Sesuai User Login (Read / Unread + Waktu) -->
+                    <div id="message-inbox-panel" class="hidden">
+                        <div class="p-4 sm:p-6 space-y-3.5 max-h-[65vh] overflow-y-auto">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                                <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                                    <button type="button" id="msg-dir-inbox" onclick="setMessageDirectionFilter('INBOX')"
+                                        class="px-3 py-1 rounded-lg bg-white text-indigo-600 shadow-2xs cursor-pointer">Pesan Masuk</button>
+                                    <button type="button" id="msg-dir-outbox" onclick="setMessageDirectionFilter('OUTBOX')"
+                                        class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">Pesan Keluar</button>
+                                </div>
+                                <span id="msg-read-summary-text" class="text-[11px] font-semibold text-slate-500"></span>
+                            </div>
+
+                            <div id="user-messages-list" class="space-y-3"></div>
+                        </div>
+                        <div class="bg-slate-50 px-6 py-3.5 flex justify-end gap-2 border-t border-slate-100">
+                            <button type="button" onclick="closeMessageModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 cursor-pointer">Tutup</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL 1B: TAMBAH / EDIT DATA PRODUK
          ========================================== -->
     <div id="product-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" onclick="closeProductModal()"></div>
         <div class="fixed inset-0 z-10 overflow-y-auto">
             <div class="flex min-h-full items-center justify-center p-4">
                 <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-lg border border-slate-200 overflow-hidden">
-                    <form id="product-form" onsubmit="handleProductSubmit(event)">
+                    <form onsubmit="handleProductSubmit(event)">
                         <input type="hidden" id="product-id">
                         <input type="hidden" id="product-image-data">
 
@@ -847,125 +965,66 @@
                             </button>
                         </div>
 
-                        <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-                            <!-- Upload Gambar -->
+                        <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
                             <div class="flex items-center gap-4">
-                                <div id="image-preview-wrapper" class="w-20 h-20 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                                <div id="image-preview-wrapper" class="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
                                     <i data-lucide="image" class="w-6 h-6 text-slate-300"></i>
                                 </div>
-                                <div class="space-y-1.5">
-                                    <label class="block text-xs font-semibold text-slate-700">Foto Produk</label>
-                                    <div class="flex items-center gap-2">
-                                        <label for="product-image-input" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold cursor-pointer transition">
-                                            Pilih Gambar
-                                        </label>
-                                        <button type="button" id="remove-image-btn" onclick="removeProductImage()" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold">
-                                            Hapus
-                                        </button>
-                                    </div>
-                                    <input type="file" id="product-image-input" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
-                                    <p class="text-[11px] text-slate-400">JPG, PNG, WEBP — otomatis disinkronkan ke Penyimpanan Bersama bila URL Web App aktif</p>
+                                <div class="space-y-2">
+                                    <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer transition">
+                                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                        <span>Pilih Gambar</span>
+                                        <input type="file" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                                    </label>
+                                    <button type="button" id="remove-image-btn" onclick="removeProductImage()"
+                                        class="hidden block text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
+                                        Hapus Gambar
+                                    </button>
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Kode / SKU <span class="text-rose-500">*</span></label>
-                                    <input type="text" id="product-sku" required placeholder="Contoh: OTME0001"
-                                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase">
+                                    <label for="product-sku" class="block text-xs font-semibold text-slate-700 mb-1">Kode / SKU <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="product-sku" required placeholder="Contoh: KBR0009"
+                                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lokasi Rak <span class="text-rose-500">*</span></label>
-                                    <input type="text" id="product-rack" required placeholder="Contoh: D-02 / Rak A-01"
+                                    <label for="product-rack" class="block text-xs font-semibold text-slate-700 mb-1">Lokasi Rak</label>
+                                    <input type="text" id="product-rack" placeholder="Contoh: Rak A-01"
                                         class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 </div>
                             </div>
 
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Barang <span class="text-rose-500">*</span></label>
-                                <input type="text" id="product-name" required placeholder="Nama lengkap barang"
+                                <label for="product-name" class="block text-xs font-semibold text-slate-700 mb-1">Nama Barang <span class="text-rose-500">*</span></label>
+                                <input type="text" id="product-name" required placeholder="Masukkan nama produk..."
                                     class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             </div>
 
-                            <div class="grid grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori <span class="text-rose-500">*</span></label>
-                                    <input type="text" id="product-category" required list="category-suggestions" placeholder="SPAREPART / ATK"
+                                    <label for="product-category" class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+                                    <input type="text" id="product-category" placeholder="Contoh: Kebersihan & Sanitary"
                                         class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                    <datalist id="category-suggestions">
-                                        <option value="SPAREPART">
-                                        <option value="ATK & Kantor">
-                                        <option value="Kebersihan & Sanitary">
-                                        <option value="Kemasan & Plastik">
-                                        <option value="Elektronik">
-                                        <option value="Seragam & APD">
-                                    </datalist>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Satuan</label>
-                                    <select id="product-unit" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                        <option value="PCS">PCS</option>
-                                        <option value="Pack">Pack</option>
-                                        <option value="Box">Box</option>
-                                        <option value="Roll">Roll</option>
-                                        <option value="METER">METER</option>
-                                        <option value="Ball">Ball</option>
-                                        <option value="Unit">Unit</option>
-                                    </select>
+                                    <label for="product-unit" class="block text-xs font-semibold text-slate-700 mb-1">Satuan</label>
+                                    <input type="text" id="product-unit" value="PCS"
+                                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 </div>
                             </div>
 
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan</label>
-                                <textarea id="product-notes" rows="2" placeholder="Spesifikasi atau catatan tambahan barang..."
+                                <label for="product-notes" class="block text-xs font-semibold text-slate-700 mb-1">Keterangan</label>
+                                <textarea id="product-notes" rows="2" placeholder="Catatan tambahan produk..."
                                     class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
                             </div>
                         </div>
 
                         <div class="bg-slate-50 px-6 py-3.5 flex justify-end gap-2 border-t border-slate-100">
-                            <button type="button" onclick="closeProductModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Batal</button>
-                            <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl">Simpan Produk</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==========================================
-         MODAL 2: KIRIM PESAN
-         ========================================== -->
-    <div id="message-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" onclick="closeMessageModal()"></div>
-        <div class="fixed inset-0 z-10 overflow-y-auto">
-            <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-md border border-slate-200 overflow-hidden">
-                    <form onsubmit="handleSendMessage(event)">
-                        <div class="p-6 space-y-4">
-                            <div class="flex items-center justify-between border-b border-slate-100 pb-3" data-popup-drag-handle>
-                                <h3 class="text-base font-bold text-slate-900">✉️ Kirim Pesan Internal</h3>
-                                <button type="button" onclick="closeMessageModal()" class="text-slate-400 hover:text-slate-600">
-                                    <i data-lucide="x" class="w-5 h-5"></i>
-                                </button>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Tujuan Divisi / Cabang</label>
-                                <select id="msg-target" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
-                                    <option value="Semua Divisi">Semua Divisi & Cabang</option>
-                                    <option value="Maintenance & Sparepart">Maintenance & Sparepart</option>
-                                    <option value="Housekeeping & Kebersihan">Housekeeping & Kebersihan</option>
-                                    <option value="Admin & Keuangan">Admin & Keuangan</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Isi Pesan <span class="text-rose-500">*</span></label>
-                                <textarea id="msg-body" rows="3" required placeholder="Tulis pengumuman stok atau informasi pengiriman..."
-                                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-                            </div>
-                        </div>
-                        <div class="bg-slate-50 px-6 py-3.5 flex justify-end gap-2 border-t border-slate-100">
-                            <button type="button" onclick="closeMessageModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Batal</button>
-                            <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl">Kirim Pesan</button>
+                            <button type="button" onclick="closeProductModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 cursor-pointer">Batal</button>
+                            <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer">Simpan Produk</button>
                         </div>
                     </form>
                 </div>
@@ -1170,6 +1229,30 @@
                                         onkeydown="if(event.key==='Enter'){event.preventDefault();saveDetailRackFromLightbox();}"
                                         class="w-full px-2.5 py-1 text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
                                 </div>
+                            </div>
+                        </div>
+
+                        <!-- Ringkasan Parameter Perencanaan Stok: Average, Safety, OSPO, OSPR, Qty PR -->
+                        <div class="grid grid-cols-5 gap-1.5 bg-slate-50/90 border border-slate-200/80 rounded-2xl p-2.5 text-center">
+                            <div class="bg-white rounded-xl py-2 px-1 border border-slate-100 shadow-2xs">
+                                <div class="text-[10px] font-bold uppercase tracking-tight text-slate-400">Average</div>
+                                <div id="detail-average" class="text-xs sm:text-sm font-extrabold text-indigo-600 mt-0.5 tabular-nums">0</div>
+                            </div>
+                            <div class="bg-white rounded-xl py-2 px-1 border border-slate-100 shadow-2xs">
+                                <div class="text-[10px] font-bold uppercase tracking-tight text-slate-400">Safety</div>
+                                <div id="detail-safety-stock" class="text-xs sm:text-sm font-extrabold text-amber-600 mt-0.5 tabular-nums">0</div>
+                            </div>
+                            <div class="bg-white rounded-xl py-2 px-1 border border-slate-100 shadow-2xs">
+                                <div class="text-[10px] font-bold uppercase tracking-tight text-slate-400">OSPO</div>
+                                <div id="detail-ospo" class="text-xs sm:text-sm font-extrabold text-sky-600 mt-0.5 tabular-nums">0</div>
+                            </div>
+                            <div class="bg-white rounded-xl py-2 px-1 border border-slate-100 shadow-2xs">
+                                <div class="text-[10px] font-bold uppercase tracking-tight text-slate-400">OSPR</div>
+                                <div id="detail-ospr" class="text-xs sm:text-sm font-extrabold text-purple-600 mt-0.5 tabular-nums">0</div>
+                            </div>
+                            <div class="bg-white rounded-xl py-2 px-1 border border-slate-100 shadow-2xs">
+                                <div class="text-[10px] font-bold uppercase tracking-tight text-slate-400">Qty PR</div>
+                                <div id="detail-qty-pr" class="text-xs sm:text-sm font-extrabold text-emerald-600 mt-0.5 tabular-nums">0</div>
                             </div>
                         </div>
 
@@ -1505,14 +1588,28 @@
         const STORAGE_KEY_USERS = 'gw_users_sheet_v1';
         const STORAGE_KEY_WEBAPP_URL = 'gw_shared_webapp_url_v1';
         const STORAGE_KEY_OPNAME = 'admin_inv_opname_v1';
+        const STORAGE_KEY_MESSAGES = 'gw_internal_messages_v1';
 
         const SHEET_ID = '109tZGlVTUuZBjEelw0sCBzCmuCBoNjCjb-cbTatKlMw';
         const SHEET_NAME = 'Inventory';
         const REQUESTS_SHEET_NAME = 'Permintaan';
         const OPNAME_SHEET_NAME = 'Stok Opname';
         const USER_SHEET_NAME = 'User';
+        const MESSAGE_SHEET_NAME = 'Pesan';
         const DEFAULT_APPS_SCRIPT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyIEXPt7cvv3ustCrGa8wMfctpaDuvw89dDZPImjHy2wV9kHBprvonOXwbsO3NGCr4/exec';
         const APPS_SCRIPT_WEB_APP_URL = DEFAULT_APPS_SCRIPT_WEB_APP_URL;
+
+        function togglePasswordVisibility() {
+            const passInput = document.getElementById('login-password');
+            const eyeIcon = document.getElementById('password-eye-icon');
+            if (!passInput) return;
+            const isHidden = passInput.type === 'password';
+            passInput.type = isHidden ? 'text' : 'password';
+            if (eyeIcon) {
+                eyeIcon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+                if (window.lucide) lucide.createIcons();
+            }
+        }
 
         function getSharedWebAppUrl() {
             try {
@@ -1546,8 +1643,8 @@
 
             if (sidebarBadge) {
                 sidebarBadge.className = isConnected
-                    ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 cursor-pointer hover:bg-emerald-500/30 transition'
-                    : 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 cursor-pointer hover:bg-amber-500/30 transition';
+                    ? `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 transition ${isCurrentUserAdmin() ? 'cursor-pointer hover:bg-emerald-500/30' : 'cursor-default select-none'}`
+                    : `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 transition ${isCurrentUserAdmin() ? 'cursor-pointer hover:bg-amber-500/30' : 'cursor-default select-none'}`;
                 sidebarBadge.innerHTML = isConnected
                     ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Cloud Aktif</span>`
                     : `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Lokal Saja</span>`;
@@ -1555,8 +1652,8 @@
 
             if (catalogIndicator) {
                 catalogIndicator.className = isConnected
-                    ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer'
-                    : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 transition cursor-pointer';
+                    ? `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 transition ${isCurrentUserAdmin() ? 'hover:bg-emerald-100 cursor-pointer' : 'cursor-default select-none'}`
+                    : `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 transition ${isCurrentUserAdmin() ? 'hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer' : 'cursor-default select-none'}`;
                 catalogIndicator.innerHTML = isConnected
                     ? `<i data-lucide="cloud-check" class="w-3 h-3"></i><span>Foto Bersama Aktif</span>`
                     : `<i data-lucide="cloud" class="w-3 h-3"></i><span>Mode Lokal</span>`;
@@ -1571,7 +1668,21 @@
             if (window.lucide) lucide.createIcons();
         }
 
+        function handleSharedStatusClick(event) {
+            if (!isCurrentUserAdmin()) {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                return;
+            }
+            openSharedStorageModal();
+        }
+
         function openSharedStorageModal() {
+            if (!isCurrentUserAdmin()) {
+                return;
+            }
             const modal = document.getElementById('shared-storage-modal');
             const input = document.getElementById('shared-webapp-url');
             if (input) input.value = getSharedWebAppUrl();
@@ -1694,6 +1805,11 @@
                 rack: 'Rak A-01',
                 stock: 145,
                 minStock: 30,
+                average: 50,
+                safetyStock: 30,
+                ospo: 0,
+                ospr: 0,
+                qtyPr: 0,
                 unit: 'Roll',
                 price: 6500,
                 notes: 'Tisu gulung toilet Livi Eco 2 ply',
@@ -1707,6 +1823,11 @@
                 rack: 'Rak A-02',
                 stock: 64,
                 minStock: 20,
+                average: 25,
+                safetyStock: 20,
+                ospo: 0,
+                ospr: 0,
+                qtyPr: 0,
                 unit: 'PCS',
                 price: 14500,
                 notes: 'Sabun cuci piring jeruk nipis refill 755ml',
@@ -1720,6 +1841,11 @@
                 rack: 'Rak A-02',
                 stock: 42,
                 minStock: 15,
+                average: 20,
+                safetyStock: 15,
+                ospo: 0,
+                ospr: 0,
+                qtyPr: 0,
                 unit: 'Pack',
                 price: 18000,
                 notes: 'Deterjen bubuk anti noda 770gr',
@@ -1733,6 +1859,11 @@
                 rack: 'Rak B-01',
                 stock: 18,
                 minStock: 10,
+                average: 12,
+                safetyStock: 10,
+                ospo: 0,
+                ospr: 0,
+                qtyPr: 0,
                 unit: 'Ball',
                 price: 95000,
                 notes: 'Kantong sampah tebal HD hitam isi 25 pack per ball',
@@ -1746,6 +1877,11 @@
                 rack: 'Rak A-03',
                 stock: 28,
                 minStock: 12,
+                average: 15,
+                safetyStock: 12,
+                ospo: 0,
+                ospr: 0,
+                qtyPr: 0,
                 unit: 'PCS',
                 price: 16500,
                 notes: 'Karbol wangi cemara disinfektan lantai pouch 750ml',
@@ -1759,6 +1895,11 @@
                 rack: 'Rak C-01',
                 stock: 0,
                 minStock: 10,
+                average: 10,
+                safetyStock: 10,
+                ospo: 0,
+                ospr: 0,
+                qtyPr: 10,
                 unit: 'Pack',
                 price: 22000,
                 notes: 'Pulpen Standard AE7 0.5mm isi 12 pcs/pack',
@@ -1839,12 +1980,16 @@
         let products = [];
         let requests = [];
         let usersList = [];
+        let messagesList = [];
         let opnameRecords = {};
         let currentUser = null;
         let cartItems = [];
         let activeCategory = 'ALL';
         let activeView = 'dashboard';
         let catalogViewMode = 'list';
+        let messageReadFilter = 'ALL';
+        let messageDirectionFilter = 'INBOX';
+        let lastNotifiedMessageIds = new Set();
         let catalogCurrentPage = 1;
         let catalogPageSize = CATALOG_BATCH_SIZE;
         let opnameCurrentPage = 1;
@@ -1882,7 +2027,6 @@
             const rawStr = String(rawVal).trim();
             if (!rawStr) return '';
 
-            // Jika sudah berformat YYYY-MM-DD HH:mm (atau HH:mm:ss), pertahankan agar konsisten
             const alreadyFormatted = rawStr.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::\d{2})?$/);
             if (alreadyFormatted) {
                 return `${alreadyFormatted[1]} ${alreadyFormatted[2]}`;
@@ -2167,7 +2311,7 @@
                 return;
             }
 
-            const hashedPass = rawPassword ? await sha256Hex(password) : '';
+            const hashedPass = rawPassword ? await sha256Hex(rawPassword) : '';
             const createdAt = idx !== -1 && usersList[idx].CreatedAt
                 ? formatDisplayDateTime(usersList[idx].CreatedAt)
                 : getFormattedNow();
@@ -2475,34 +2619,49 @@
         // ==========================================
         async function initApp() {
             setupViewportKeyboardHandler();
-            const logoEl = document.getElementById('warehouse-logo-img');
-            if (logoEl) logoEl.src = createWarehouseLogoSvg();
 
             try {
-                const savedProducts = localStorage.getItem(STORAGE_KEY_PRODUCTS);
-                const savedRequests = localStorage.getItem(STORAGE_KEY_REQUESTS);
-                const savedUsers = localStorage.getItem(STORAGE_KEY_USERS);
-                const savedOpname = localStorage.getItem(STORAGE_KEY_OPNAME);
-
-                products = savedProducts ? JSON.parse(savedProducts) : [...SAMPLE_PRODUCTS];
-                requests = savedRequests ? JSON.parse(savedRequests) : [...SAMPLE_REQUESTS];
-                usersList = savedUsers ? JSON.parse(savedUsers) : [...SAMPLE_USERS];
-                opnameRecords = (savedOpname && typeof JSON.parse(savedOpname) === 'object' && !Array.isArray(JSON.parse(savedOpname)))
-                    ? JSON.parse(savedOpname)
-                    : {};
-
-                if (!Array.isArray(products) || products.length === 0) products = [...SAMPLE_PRODUCTS];
-                if (!Array.isArray(requests)) requests = [...SAMPLE_REQUESTS];
-                if (!Array.isArray(usersList)) usersList = [];
-
-                if (!savedProducts) saveProducts();
-                if (!savedRequests) saveRequests();
-                if (!savedOpname) saveOpnameToStorage();
+                const savedProducts = JSON.parse(localStorage.getItem(STORAGE_KEY_PRODUCTS) || 'null');
+                products = Array.isArray(savedProducts) && savedProducts.length > 0
+                    ? savedProducts
+                    : [...SAMPLE_PRODUCTS];
             } catch (e) {
                 products = [...SAMPLE_PRODUCTS];
+            }
+
+            try {
+                const savedRequests = JSON.parse(localStorage.getItem(STORAGE_KEY_REQUESTS) || 'null');
+                requests = Array.isArray(savedRequests) && savedRequests.length > 0
+                    ? savedRequests
+                    : [...SAMPLE_REQUESTS];
+            } catch (e) {
                 requests = [...SAMPLE_REQUESTS];
-                usersList = [];
+            }
+
+            try {
+                const savedUsers = JSON.parse(localStorage.getItem(STORAGE_KEY_USERS) || 'null');
+                usersList = Array.isArray(savedUsers) && savedUsers.length > 0
+                    ? savedUsers
+                    : [...SAMPLE_USERS];
+            } catch (e) {
+                usersList = [...SAMPLE_USERS];
+            }
+
+            try {
+                const savedOpname = JSON.parse(localStorage.getItem(STORAGE_KEY_OPNAME) || 'null');
+                opnameRecords = savedOpname && typeof savedOpname === 'object' ? savedOpname : {};
+            } catch (e) {
                 opnameRecords = {};
+            }
+
+            loadMessagesFromStorage();
+            const logoEl = document.getElementById('warehouse-logo-img');
+            if (logoEl) {
+                logoEl.onerror = () => {
+                    logoEl.onerror = null;
+                    logoEl.src = createWarehouseLogoSvg();
+                };
+                logoEl.src = createWarehouseLogoSvg();
             }
 
             try {
@@ -2585,6 +2744,7 @@
             await syncProductsFromSpreadsheet(false);
             await syncRequestsFromSpreadsheet(false);
             await syncOpnameFromSpreadsheet(false);
+            await syncMessagesFromSpreadsheet(false);
 
             if (window.lucide) lucide.createIcons();
         }
@@ -2652,6 +2812,15 @@
             const displayUser = String(userObj.FullName || userObj.Username || 'Administrator').trim();
             const roleLabel = String(userObj.Role || 'user').toLowerCase() === 'admin' ? 'Admin' : 'User';
 
+            const sidebarRoleTitleEl = document.getElementById('sidebar-role-title');
+            if (sidebarRoleTitleEl) sidebarRoleTitleEl.textContent = roleLabel;
+
+            const mobileHeaderTitleEl = document.getElementById('mobile-header-title');
+            if (mobileHeaderTitleEl) mobileHeaderTitleEl.textContent = `General Warehouse ${roleLabel}`;
+
+            const welcomeTitleEl = document.getElementById('dashboard-welcome-title');
+            if (welcomeTitleEl) welcomeTitleEl.textContent = `Selamat Datang, ${displayUser}!`;
+
             const labelEl = document.getElementById('sidebar-username-label');
             if (labelEl) labelEl.textContent = `${displayUser} (${userObj.Username})`;
 
@@ -2712,10 +2881,16 @@
             const sidebarSyncBadge = document.getElementById('shared-sync-status-badge');
             if (sidebarSyncBadge) {
                 if (isAdmin) {
-                    sidebarSyncBadge.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+                    sidebarSyncBadge.setAttribute('onclick', 'handleSharedStatusClick(event)');
+                    sidebarSyncBadge.removeAttribute('aria-disabled');
+                    sidebarSyncBadge.classList.remove('cursor-default', 'pointer-events-none', 'select-none');
+                    sidebarSyncBadge.classList.add('cursor-pointer');
                     sidebarSyncBadge.title = 'Klik untuk atur Penyimpanan Bersama';
                 } else {
-                    sidebarSyncBadge.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+                    sidebarSyncBadge.removeAttribute('onclick');
+                    sidebarSyncBadge.setAttribute('aria-disabled', 'true');
+                    sidebarSyncBadge.classList.remove('cursor-pointer', 'hover:bg-amber-500/30', 'hover:bg-emerald-500/30');
+                    sidebarSyncBadge.classList.add('cursor-default', 'pointer-events-none', 'select-none');
                     sidebarSyncBadge.title = 'Penyimpanan Bersama hanya untuk admin';
                 }
             }
@@ -2730,9 +2905,19 @@
 
             const catalogSharedIndicator = document.getElementById('catalog-shared-indicator');
             if (catalogSharedIndicator) {
-                catalogSharedIndicator.classList.toggle('opacity-60', !isAdmin);
-                catalogSharedIndicator.classList.toggle('cursor-not-allowed', !isAdmin);
-                catalogSharedIndicator.classList.toggle('pointer-events-none', !isAdmin);
+                if (isAdmin) {
+                    catalogSharedIndicator.setAttribute('onclick', 'handleSharedStatusClick(event)');
+                    catalogSharedIndicator.removeAttribute('aria-disabled');
+                    catalogSharedIndicator.classList.remove('cursor-default', 'pointer-events-none', 'select-none');
+                    catalogSharedIndicator.classList.add('cursor-pointer');
+                    catalogSharedIndicator.title = 'Klik untuk atur Penyimpanan Bersama';
+                } else {
+                    catalogSharedIndicator.removeAttribute('onclick');
+                    catalogSharedIndicator.setAttribute('aria-disabled', 'true');
+                    catalogSharedIndicator.classList.remove('cursor-pointer', 'hover:bg-indigo-50', 'hover:text-indigo-700', 'hover:bg-emerald-100');
+                    catalogSharedIndicator.classList.add('cursor-default', 'pointer-events-none', 'select-none');
+                    catalogSharedIndicator.title = 'Foto Bersama hanya dapat diatur oleh admin';
+                }
             }
 
             const dashboardOpnameShortcut = document.querySelector('#view-dashboard button[onclick="switchView(\'opname\')"]');
@@ -3069,6 +3254,7 @@
             applyRoleNavigationPermissions();
             updateSharedStorageStatusUI();
             updateBadges();
+            updateMessageNotificationsUI(true);
             renderDashboard();
             populateRackFilter();
             renderCategoryPills();
@@ -3076,6 +3262,7 @@
             renderOpnameTable();
             renderRequestsTable();
             renderUsersTable();
+            renderUserMessagesList();
             updateCartBadge();
             if (window.lucide) lucide.createIcons();
         }
@@ -3280,9 +3467,9 @@
                     divListEl.innerHTML = `<p class="py-6 text-center text-xs text-slate-400">Belum ada permintaan divisi</p>`;
                 } else {
                     divListEl.innerHTML = sortedDivs.map(([divName, count]) => `
-                        <div class="py-2.5 flex items-center justify-between text-xs">
-                            <span class="font-semibold text-slate-800">${escapeHtml(divName)}</span>
-                            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold tabular-nums">${count} pengajuan</span>
+                        <div class="py-2.5 flex items-center justify-between text-xs gap-2">
+                            <span class="font-semibold text-slate-800 truncate">${escapeHtml(divName)}</span>
+                            <span class="px-2.5 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 shrink-0">${count} req</span>
                         </div>
                     `).join('');
                 }
@@ -3290,7 +3477,8 @@
         }
 
         function normalizeSheetKey(key) {
-            return String(key || '')
+            return String(key ?? '')
+                .trim()
                 .toLowerCase()
                 .replace(/[^a-z0-9]/g, '');
         }
@@ -3299,21 +3487,16 @@
             const result = [];
             let current = '';
             let inQuotes = false;
-
             for (let i = 0; i < line.length; i++) {
                 const ch = line[i];
-                if (inQuotes) {
-                    if (ch === '"' && line[i + 1] === '"') {
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
                         current += '"';
                         i++;
-                    } else if (ch === '"') {
-                        inQuotes = false;
                     } else {
-                        current += ch;
+                        inQuotes = !inQuotes;
                     }
-                } else if (ch === '"') {
-                    inQuotes = true;
-                } else if (ch === ',') {
+                } else if (ch === ',' && !inQuotes) {
                     result.push(current);
                     current = '';
                 } else {
@@ -3322,6 +3505,49 @@
             }
             result.push(current);
             return result;
+        }
+
+        function exportToCSV() {
+            if (!Array.isArray(products) || products.length === 0) {
+                showToast('Tidak ada data produk untuk diekspor', 'error');
+                return;
+            }
+            const headers = ['SKU', 'Nama Barang', 'Stok', 'Satuan', 'Kategori', 'Rak', 'Average', 'Safety Stock', 'OSPO', 'OSPR', 'Qty PR', 'Keterangan'];
+            const rows = products.map((p) => [
+                p.sku || '',
+                p.name || '',
+                Number(p.stock) || 0,
+                p.unit || 'PCS',
+                p.category || 'Lainnya',
+                p.rack || '-',
+                Number(p.average) || 0,
+                Number(p.safetyStock ?? p.minStock ?? 0),
+                Number(p.ospo) || 0,
+                Number(p.ospr) || 0,
+                Number(p.qtyPr) || 0,
+                p.notes || 'No Description'
+            ]);
+            const csvContent = [headers, ...rows]
+                .map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
+                .join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `katalog_produk_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Data katalog (${products.length} item) berhasil diekspor`, 'success');
+        }
+
+        function parseSheetNumeric(val, fallback = 0) {
+            if (val === undefined || val === null || val === '') return fallback;
+            if (typeof val === 'number') return Number.isFinite(val) ? val : fallback;
+            const cleaned = String(val).trim().replace(/\s+/g, '').replace(/,/g, '.');
+            const parsed = Number(cleaned);
+            return Number.isFinite(parsed) ? parsed : fallback;
         }
 
         function mapSheetRowToProduct(rawObj, index) {
@@ -3363,22 +3589,53 @@
                 '-'
             ).trim() || '-';
 
-            const rawStock = Number(
+            const rawStock = parseSheetNumeric(
                 normalized.stock ??
                 normalized.stok ??
                 normalized.stokakhir ??
-                normalized.qty ??
+                normalized.qty,
                 0
             );
-            const stock = Number.isFinite(rawStock) ? Math.max(0, rawStock) : 0;
+            const stock = Math.max(0, rawStock);
 
-            const rawMinStock = Number(
+            const average = Math.max(0, parseSheetNumeric(
+                normalized.rataratabulan ??
+                normalized.ratarata ??
+                normalized.average ??
+                normalized.avgbulan ??
+                normalized.avg,
+                0
+            ));
+
+            const rawSafetyStock = parseSheetNumeric(
+                normalized.safetystock ??
+                normalized.safetystok ??
                 normalized.minstock ??
                 normalized.batasmin ??
-                normalized.min ??
+                normalized.min,
                 5
             );
-            const minStock = Number.isFinite(rawMinStock) && rawMinStock >= 0 ? rawMinStock : 5;
+            const safetyStock = Math.max(0, rawSafetyStock);
+            const minStock = safetyStock;
+
+            const ospo = Math.max(0, parseSheetNumeric(
+                normalized.ospo ??
+                normalized.outstandingpo,
+                0
+            ));
+
+            const ospr = Math.max(0, parseSheetNumeric(
+                normalized.ospr ??
+                normalized.outstandingpr,
+                0
+            ));
+
+            const qtyPr = Math.max(0, parseSheetNumeric(
+                normalized.qtypr ??
+                normalized.prqty ??
+                normalized.jumlahpr,
+                0
+            ));
 
             const unit = String(
                 normalized.unit ??
@@ -3386,12 +3643,12 @@
                 'PCS'
             ).trim() || 'PCS';
 
-            const rawPrice = Number(
+            const rawPrice = parseSheetNumeric(
                 normalized.price ??
-                normalized.harga ??
+                normalized.harga,
                 0
             );
-            const price = Number.isFinite(rawPrice) ? Math.max(0, rawPrice) : 0;
+            const price = Math.max(0, rawPrice);
 
             const notes = String(
                 normalized.notes ??
@@ -3405,6 +3662,7 @@
                 normalized.gambar ??
                 normalized.foto ??
                 normalized.fotoproduk ??
+                normalized.picture ??
                 ''
             ).trim();
 
@@ -3419,6 +3677,11 @@
                 rack,
                 stock,
                 minStock,
+                average,
+                safetyStock,
+                ospo,
+                ospr,
+                qtyPr,
                 unit,
                 price,
                 notes,
@@ -3577,19 +3840,75 @@
         }
 
         async function fetchInventoryFromGoogleSheet() {
+            let webAppProducts = [];
             const webAppUrl = getSharedWebAppUrl();
             if (webAppUrl) {
-                const sep = webAppUrl.includes('?') ? '&' : '?';
-                const res = await fetch(`${webAppUrl}${sep}action=getInventory&sheet=${encodeURIComponent(SHEET_NAME)}&_=${Date.now()}`, {
-                    cache: 'no-store'
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const payload = await res.json();
-                const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
-                return rows
-                    .map((row, idx) => mapSheetRowToProduct(row, idx))
-                    .filter(Boolean);
+                try {
+                    const sep = webAppUrl.includes('?') ? '&' : '?';
+                    const res = await fetch(`${webAppUrl}${sep}action=getInventory&sheet=${encodeURIComponent(SHEET_NAME)}&_=${Date.now()}`, {
+                        cache: 'no-store'
+                    });
+                    if (res.ok) {
+                        const payload = await res.json();
+                        const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
+                        webAppProducts = rows
+                            .map((row, idx) => mapSheetRowToProduct(row, idx))
+                            .filter(Boolean);
+                    }
+                } catch (err) {
+                    console.warn('Gagal mengambil via Web App:', err);
+                }
             }
+
+            // Ambil juga kolom lengkap langsung dari CSV Google Sheet (termasuk Rata-Rata /Bulan, Safety Stock, OSPO, OSPR, Qty PR)
+            let csvProducts = [];
+            try {
+                const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}&_=${Date.now()}`;
+                const csvRes = await fetch(csvUrl, { cache: 'no-store' });
+                if (csvRes.ok) {
+                    const csvText = await csvRes.text();
+                    const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+                    if (lines.length >= 2) {
+                        const headers = parseCsvLine(lines[0]).map((h) => h.trim());
+                        csvProducts = lines
+                            .slice(1)
+                            .map((line, idx) => {
+                                const vals = parseCsvLine(line);
+                                const rowObj = {};
+                                headers.forEach((h, i) => {
+                                    rowObj[h] = vals[i] ?? '';
+                                });
+                                return mapSheetRowToProduct(rowObj, idx);
+                            })
+                            .filter(Boolean);
+                    }
+                }
+            } catch (csvErr) {
+                console.warn('Gagal mengambil CSV Google Sheet:', csvErr);
+            }
+
+            if (webAppProducts.length > 0 && csvProducts.length > 0) {
+                const csvBySku = new Map();
+                csvProducts.forEach((cp) => {
+                    if (cp.sku) csvBySku.set(String(cp.sku).trim().toUpperCase(), cp);
+                });
+                return webAppProducts.map((wp) => {
+                    const extra = csvBySku.get(String(wp.sku).trim().toUpperCase());
+                    if (!extra) return wp;
+                    return {
+                        ...wp,
+                        average: wp.average || extra.average || 0,
+                        safetyStock: extra.safetyStock ?? wp.safetyStock ?? wp.minStock ?? 0,
+                        minStock: extra.safetyStock ?? wp.minStock ?? 5,
+                        ospo: wp.ospo || extra.ospo || 0,
+                        ospr: wp.ospr || extra.ospr || 0,
+                        qtyPr: wp.qtyPr || extra.qtyPr || 0
+                    };
+                });
+            }
+
+            if (webAppProducts.length > 0) return webAppProducts;
+            if (csvProducts.length > 0) return csvProducts;
             return [];
         }
 
@@ -3781,17 +4100,27 @@
 
             container.innerHTML = visibleItems.map((p) => {
                 const stock = Number(p.stock) || 0;
-                const minStock = Number(p.minStock ?? 5);
+                const safetyStock = Number(p.safetyStock ?? p.minStock ?? 0);
+                const averageVal = Math.ceil(Number(p.average) || 0);
+                const ospoVal = Number(p.ospo) || 0;
+                const osprVal = Number(p.ospr) || 0;
+                const qtyPrVal = Number(p.qtyPr) || 0;
+                const hasOutstandingOrder = ospoVal !== 0 || osprVal !== 0;
+
+                const cardSurfaceClass = hasOutstandingOrder
+                    ? 'bg-emerald-50 hover:border-emerald-400 border-emerald-200/80'
+                    : 'bg-white hover:border-indigo-300 border-slate-200/90';
+
                 const stockBadgeClass = stock === 0
                     ? 'bg-rose-100 text-rose-700 border-rose-200'
-                    : stock <= minStock
+                    : stock <= safetyStock
                         ? 'bg-amber-100 text-amber-800 border-amber-200'
                         : 'bg-emerald-100 text-emerald-700 border-emerald-200';
 
                 const imgSrc = p.image || createSvgPlaceholder('#eff6ff', '#2563eb', p.sku);
 
                 return `
-                    <div class="bg-white hover:border-indigo-300 border border-slate-200/90 rounded-2xl p-4 shadow-2xs hover:shadow-sm transition flex ${catalogViewMode === 'grid' ? 'flex-col justify-between gap-4' : 'flex-col sm:flex-row sm:items-center justify-between gap-4'}">
+                    <div class="${cardSurfaceClass} border rounded-2xl p-4 shadow-2xs hover:shadow-sm transition flex ${catalogViewMode === 'grid' ? 'flex-col justify-between gap-4' : 'flex-col sm:flex-row sm:items-center justify-between gap-4'}">
                         <div class="flex items-start sm:items-center gap-3.5 min-w-0">
                             <button type="button" onclick="openImageLightbox('${escapeAttr(p.id)}')"
                                 class="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center overflow-hidden shrink-0 hover:ring-2 hover:ring-indigo-400 transition">
@@ -3804,12 +4133,27 @@
                                     class="text-left text-sm sm:text-base font-extrabold text-slate-900 hover:text-indigo-600 transition line-clamp-1">
                                     ${escapeHtml(p.name)}
                                 </button>
-                                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                                <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                                     <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold border ${stockBadgeClass}">
                                         Stok: ${stock}
                                     </span>
                                     <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
                                         📍 Rak: ${escapeHtml(p.rack || '-')}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80 tabular-nums">
+                                        Average: <strong>${averageVal}</strong>
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 tabular-nums">
+                                        Safety: <strong>${safetyStock}</strong>
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200/80 tabular-nums">
+                                        OSPO: <strong>${ospoVal}</strong>
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200/80 tabular-nums">
+                                        OSPR: <strong>${osprVal}</strong>
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 tabular-nums">
+                                        Qty PR: <strong>${qtyPrVal}</strong>
                                     </span>
                                 </div>
                                 <div class="text-xs text-slate-500 truncate">
@@ -3919,26 +4263,26 @@
             if (productId) {
                 const prod = products.find((p) => p.id === productId);
                 if (!prod) return;
-                titleEl.textContent = 'Edit Data Produk';
-                idInput.value = prod.id;
-                skuInput.value = prod.sku || '';
-                rackInput.value = prod.rack || '';
-                nameInput.value = prod.name || '';
-                catInput.value = prod.category || '';
-                unitInput.value = prod.unit || 'PCS';
-                notesInput.value = prod.notes && prod.notes !== 'No Description' ? prod.notes : '';
-                imgDataInput.value = prod.image || '';
+                if (titleEl) titleEl.textContent = 'Edit Data Produk';
+                if (idInput) idInput.value = prod.id;
+                if (skuInput) skuInput.value = prod.sku || '';
+                if (rackInput) rackInput.value = prod.rack || '';
+                if (nameInput) nameInput.value = prod.name || '';
+                if (catInput) catInput.value = prod.category || '';
+                if (unitInput) unitInput.value = prod.unit || 'PCS';
+                if (notesInput) notesInput.value = prod.notes && prod.notes !== 'No Description' ? prod.notes : '';
+                if (imgDataInput) imgDataInput.value = prod.image || '';
                 updateImagePreview(prod.image || '');
             } else {
-                titleEl.textContent = 'Tambah Data Produk';
-                idInput.value = '';
-                skuInput.value = '';
-                rackInput.value = '';
-                nameInput.value = '';
-                catInput.value = '';
-                unitInput.value = 'PCS';
-                notesInput.value = '';
-                imgDataInput.value = '';
+                if (titleEl) titleEl.textContent = 'Tambah Data Produk';
+                if (idInput) idInput.value = '';
+                if (skuInput) skuInput.value = '';
+                if (rackInput) rackInput.value = '';
+                if (nameInput) nameInput.value = '';
+                if (catInput) catInput.value = '';
+                if (unitInput) unitInput.value = 'PCS';
+                if (notesInput) notesInput.value = '';
+                if (imgDataInput) imgDataInput.value = '';
                 updateImagePreview('');
             }
 
@@ -4086,54 +4430,53 @@
             document.getElementById('detail-category').textContent = prod.category || '-';
             document.getElementById('detail-notes').textContent = prod.notes || 'No Description';
 
+            const avgEl = document.getElementById('detail-average');
+            const safetyEl = document.getElementById('detail-safety-stock');
+            const ospoEl = document.getElementById('detail-ospo');
+            const osprEl = document.getElementById('detail-ospr');
+            const qtyPrEl = document.getElementById('detail-qty-pr');
+
+            if (avgEl) avgEl.textContent = String(Math.ceil(Number(prod.average) || 0));
+            if (safetyEl) safetyEl.textContent = String(Number(prod.safetyStock ?? prod.minStock ?? 0));
+            if (ospoEl) ospoEl.textContent = String(Number(prod.ospo) || 0);
+            if (osprEl) osprEl.textContent = String(Number(prod.ospr) || 0);
+            if (qtyPrEl) qtyPrEl.textContent = String(Number(prod.qtyPr) || 0);
+
+            const detailImg = document.getElementById('detail-img');
+            if (detailImg) {
+                detailImg.src = prod.image || createSvgPlaceholder('#eff6ff', '#2563eb', prod.sku);
+            }
+
             const rackInputEl = document.getElementById('detail-rack');
             if (rackInputEl) {
                 rackInputEl.value = prod.rack || '-';
-                const isAdmin = isCurrentUserAdmin();
-                rackInputEl.readOnly = !isAdmin;
-                rackInputEl.classList.toggle('cursor-not-allowed', !isAdmin);
-                rackInputEl.classList.toggle('opacity-75', !isAdmin);
+                const canEditRack = isCurrentUserAdmin();
+                rackInputEl.readOnly = !canEditRack;
+                rackInputEl.classList.toggle('bg-slate-100', !canEditRack);
             }
 
-            const imgEl = document.getElementById('detail-img');
-            if (imgEl) {
-                imgEl.src = prod.image || createSvgPlaceholder('#eff6ff', '#2563eb', prod.sku);
-            }
-
-            const addBtn = document.getElementById('detail-add-cart-btn');
-            if (addBtn) {
-                addBtn.onclick = () => {
+            const addCartBtn = document.getElementById('detail-add-cart-btn');
+            if (addCartBtn) {
+                addCartBtn.onclick = () => {
                     addToCart(prod.id);
                     closeImageLightbox();
                 };
             }
 
+            stopDetailCamera(true);
             if (modal) modal.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
 
         function selectAllRackInput(inputEl) {
-            if (!inputEl || inputEl.readOnly || inputEl.disabled) return;
-            inputEl.select();
+            if (!inputEl || inputEl.readOnly) return;
             try {
-                inputEl.setSelectionRange(0, inputEl.value.length);
+                inputEl.select();
             } catch (e) {}
-            requestAnimationFrame(() => {
-                if (document.activeElement === inputEl) {
-                    inputEl.select();
-                    try {
-                        inputEl.setSelectionRange(0, inputEl.value.length);
-                    } catch (e) {}
-                }
-            });
         }
 
         async function saveDetailRackFromLightbox() {
-            if (!isCurrentUserAdmin()) {
-                showToast('Lokasi rak hanya dapat diubah oleh role admin', 'error');
-                return;
-            }
-            if (!currentLightboxProductId) return;
+            if (!currentLightboxProductId || !isCurrentUserAdmin()) return;
             const prod = products.find((p) => p.id === currentLightboxProductId);
             const rackInputEl = document.getElementById('detail-rack');
             if (!prod || !rackInputEl) return;
@@ -4955,77 +5298,100 @@
             const picName = (picNameInput ? picNameInput.value : '').trim();
             const division = (divisionInput ? divisionInput.value : '').trim() || 'General Warehouse';
             const machineName = (machineInput ? machineInput.value : '').trim();
-            const usageType = (usageTypeRadio ? usageTypeRadio.value : 'Preventive').trim();
-            const notes = (notesInput ? notesInput.value : '').trim();
+            const usageType = (usageTypeRadio ? usageTypeRadio.value : '').trim() || 'Preventive';
+            const usageNotes = (notesInput ? notesInput.value : '').trim();
 
             if (!picName) {
-                showToast('Nama PIC wajib diisi secara manual sebelum mengajukan permintaan', 'error');
+                const notifEl = document.getElementById('cart-modal-notification');
+                if (notifEl) {
+                    notifEl.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 border bg-rose-50 text-rose-700 border-rose-200 transition';
+                    notifEl.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0"></i>
+                            <span><strong>Perhatian:</strong> Nama PIC wajib diisi sebelum mengajukan permintaan!</span>
+                        </div>
+                        <button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-rose-500 hover:text-rose-700 p-0.5">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    `;
+                    if (window.lucide) lucide.createIcons();
+                }
+                showToast('Nama PIC wajib diisi secara manual!', 'error');
                 if (picNameInput) {
-                    picNameInput.focus();
                     picNameInput.classList.add('ring-2', 'ring-rose-500', 'border-rose-400');
+                    picNameInput.focus();
                 }
                 return;
             }
+
             if (picNameInput) {
                 picNameInput.classList.remove('ring-2', 'ring-rose-500', 'border-rose-400');
             }
+            const notifEl = document.getElementById('cart-modal-notification');
+            if (notifEl) notifEl.classList.add('hidden');
 
-            const reqId = getNextRequestNumber();
-            const timestamp = getFormattedNow();
-            const itemCount = cartItems.length;
-            const actorUsername = String(currentUser?.Username || '').trim();
-            const noteParts = [];
-            if (notes) noteParts.push(notes);
+            const noteParts = [`PIC: ${picName}`];
             if (machineName) noteParts.push(`Mesin: ${machineName}`);
             if (usageType) noteParts.push(`Jenis: ${usageType}`);
-            noteParts.push(`PIC: ${picName}`);
+            if (usageNotes) noteParts.push(usageNotes);
             const combinedNotes = noteParts.join(' • ');
-            const createdEntries = [];
 
+            const nowStr = getFormattedNow();
+            const currentActor = getCurrentOpnameActorName();
+            const createdRequests = [];
             cartItems.forEach((item) => {
                 const qty = Math.max(1, Number(item.qty) || 1);
-                const entry = {
-                    id: reqId,
-                    date: timestamp,
-                    division,
-                    picName,
-                    machineName,
-                    usageType,
-                    createdBy: actorUsername,
+                const newReq = {
+                    id: getNextRequestNumber(),
+                    date: nowStr,
+                    division: division,
+                    picName: picName,
+                    createdBy: currentUser?.Username || currentActor,
+                    machineName: machineName,
+                    usageType: usageType,
                     productId: item.productId,
                     productName: item.name,
-                    qty,
+                    qty: qty,
                     approvedQty: qty,
                     notes: combinedNotes,
                     status: 'Pending'
                 };
-                requests.unshift(entry);
-                createdEntries.push(entry);
+                requests.unshift(newReq);
+                createdRequests.push(newReq);
             });
 
-            saveRequests();
+            const count = cartItems.length;
             cartItems = [];
-            updateCartBadge();
             if (picNameInput) picNameInput.value = '';
             if (machineInput) machineInput.value = '';
             const defaultUsageRadio = document.querySelector('input[name="cart-usage-type"][value="Preventive"]');
             if (defaultUsageRadio) defaultUsageRadio.checked = true;
             if (notesInput) notesInput.value = '';
-
+            saveRequests();
+            updateCartBadge();
             closeCartDrawer();
             refreshAllUI();
 
-            const synced = await pushRequestsToSpreadsheet(createdEntries);
+            const synced = await pushRequestsToSpreadsheet(createdRequests);
             showToast(
                 synced
-                    ? `Permintaan ${reqId} (${itemCount} barang, PIC: ${picName}) tersimpan ke sheet "${REQUESTS_SHEET_NAME}"`
-                    : `Permintaan ${reqId} (${itemCount} barang, PIC: ${picName}) berhasil diajukan`,
+                    ? `${count} item permintaan berhasil diajukan & tersimpan ke sheet "${REQUESTS_SHEET_NAME}"`
+                    : `${count} item permintaan berhasil diajukan`,
                 'success'
             );
         }
 
         function openNonCodeRequestModal() {
             const modal = document.getElementById('non-code-modal');
+            const nameInput = document.getElementById('noncode-name');
+            const divInput = document.getElementById('noncode-division');
+            const qtyInput = document.getElementById('noncode-qty');
+            const notesInput = document.getElementById('noncode-notes');
+
+            if (nameInput) nameInput.value = '';
+            if (divInput) divInput.value = '';
+            if (qtyInput) qtyInput.value = '1';
+            if (notesInput) notesInput.value = '';
             if (modal) modal.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
@@ -5037,64 +5403,52 @@
 
         async function handleNonCodeRequestSubmit(event) {
             event.preventDefault();
-            const name = document.getElementById('noncode-name').value.trim();
-            const division = document.getElementById('noncode-division').value.trim();
+            const itemName = document.getElementById('noncode-name').value.trim();
+            const division = document.getElementById('noncode-division').value.trim() || 'General Warehouse';
             const qty = Math.max(1, parseInt(document.getElementById('noncode-qty').value, 10) || 1);
-            const usageNotes = (document.getElementById('noncode-notes')?.value || '').trim();
+            const notes = document.getElementById('noncode-notes').value.trim() || 'Barang Non-Code';
 
-            if (!name || !division) {
-                showToast('Nama barang dan divisi wajib diisi', 'error');
+            if (!itemName) {
+                showToast('Nama barang non-kode wajib diisi', 'error');
                 return;
             }
 
-            const reqId = getNextRequestNumber();
-            const combinedNotes = usageNotes
-                ? `${usageNotes} • Request Barang Non Code`
-                : 'Request Barang Non Code';
-
-            const entry = {
-                id: reqId,
+            const newReq = {
+                id: getNextRequestNumber(),
                 date: getFormattedNow(),
-                division,
-                picName: getCurrentOpnameActorName(),
-                createdBy: String(currentUser?.Username || '').trim(),
+                division: division,
+                createdBy: currentUser?.Username || getCurrentOpnameActorName(),
                 productId: null,
-                productName: `${name} (Non-Code)`,
-                qty,
+                productName: `[NON-CODE] ${itemName}`,
+                qty: qty,
                 approvedQty: qty,
-                notes: combinedNotes,
+                notes: notes,
                 status: 'Pending'
             };
-            requests.unshift(entry);
 
+            requests.unshift(newReq);
             saveRequests();
-            document.getElementById('noncode-name').value = '';
-            document.getElementById('noncode-division').value = '';
-            document.getElementById('noncode-qty').value = '1';
-            const notesEl = document.getElementById('noncode-notes');
-            if (notesEl) notesEl.value = '';
             closeNonCodeRequestModal();
             refreshAllUI();
 
-            const synced = await pushRequestsToSpreadsheet([entry]);
+            const synced = await pushRequestsToSpreadsheet([newReq]);
             showToast(
                 synced
-                    ? `Request Non-Code ${reqId} tersimpan ke sheet "${REQUESTS_SHEET_NAME}"`
-                    : `Request Non-Code ${reqId} berhasil diajukan`,
+                    ? `Request barang non-code "${itemName}" dikirim & tersimpan ke sheet "${REQUESTS_SHEET_NAME}"`
+                    : `Request barang non-code "${itemName}" berhasil dikirim`,
                 'success'
             );
         }
 
         function openNewRequestModal() {
+            const modal = document.getElementById('new-request-modal');
             const select = document.getElementById('req-product-id');
             if (select) {
-                select.innerHTML = products.slice(0, 500).map((p) =>
-                    `<option value="${escapeAttr(p.id)}">${escapeHtml(p.sku)} — ${escapeHtml(p.name)} (Stok: ${Number(p.stock) || 0})</option>`
+                select.innerHTML = products.map((p) =>
+                    `<option value="${escapeHtml(p.id)}">${escapeHtml(p.sku)} — ${escapeHtml(p.name)} (Stok: ${Number(p.stock) || 0})</option>`
                 ).join('');
             }
-            const modal = document.getElementById('new-request-modal');
             if (modal) modal.classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
         }
 
         function closeNewRequestModal() {
@@ -5104,192 +5458,670 @@
 
         async function handleCreateRequest(event) {
             event.preventDefault();
-            const division = document.getElementById('req-division').value.trim();
+            const division = document.getElementById('req-division').value.trim() || 'General Warehouse';
             const prodId = document.getElementById('req-product-id').value;
             const qty = Math.max(1, parseInt(document.getElementById('req-qty').value, 10) || 1);
-
             const prod = products.find((p) => p.id === prodId);
-            if (!division || !prod) {
-                showToast('Lengkapi data permintaan terlebih dahulu', 'error');
-                return;
-            }
+            if (!prod) return;
 
-            const reqId = getNextRequestNumber();
-            const entry = {
-                id: reqId,
+            const newReq = {
+                id: getNextRequestNumber(),
                 date: getFormattedNow(),
-                division,
-                picName: getCurrentOpnameActorName(),
-                createdBy: String(currentUser?.Username || '').trim(),
+                division: division,
+                createdBy: currentUser?.Username || getCurrentOpnameActorName(),
                 productId: prod.id,
                 productName: prod.name,
-                qty,
+                qty: qty,
                 approvedQty: qty,
                 notes: '',
                 status: 'Pending'
             };
-            requests.unshift(entry);
 
+            requests.unshift(newReq);
             saveRequests();
-            document.getElementById('req-division').value = '';
-            document.getElementById('req-qty').value = '1';
             closeNewRequestModal();
             refreshAllUI();
 
-            const synced = await pushRequestsToSpreadsheet([entry]);
+            const synced = await pushRequestsToSpreadsheet([newReq]);
             showToast(
                 synced
-                    ? `Permintaan ${reqId} tersimpan ke sheet "${REQUESTS_SHEET_NAME}"`
-                    : `Permintaan ${reqId} berhasil dibuat`,
+                    ? `Permintaan ${prod.name} (${qty}) tersimpan ke sheet "${REQUESTS_SHEET_NAME}"`
+                    : `Permintaan ${prod.name} (${qty}) berhasil dibuat`,
                 'success'
             );
+        }
+
+        function updateRequestApprovedQty(reqId, val) {
+            const req = requests.find((r) => r.id === reqId);
+            if (!req) return;
+            const parsed = Math.max(0, parseInt(val, 10) || 0);
+            req.approvedQty = parsed;
+            saveRequests();
         }
 
         function renderRequestsTable() {
             const tbody = document.getElementById('requests-table-body');
             if (!tbody) return;
 
-            const isAdmin = isCurrentUserAdmin();
             const statusFilter = document.getElementById('filter-request-status')?.value || 'ALL';
-            const roleRequests = getRoleFilteredRequests();
-            const filtered = roleRequests.filter((r) => statusFilter === 'ALL' || r.status === statusFilter);
+            const baseRequests = getRoleFilteredRequests();
+            const filtered = baseRequests.filter((r) => statusFilter === 'ALL' || r.status === statusFilter);
+            const canApproveOrReject = isCurrentUserAdmin();
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">Tidak ada data permintaan untuk user ini</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">Tidak ada data permintaan pada filter ini</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = filtered.map((req, rowIdx) => {
-                const qty = Math.max(1, Number(req.qty) || 1);
-                const approvedQty = Math.max(0, Number(req.approvedQty ?? qty) || 0);
-                const statusBadge = req.status === 'Approved'
+            tbody.innerHTML = filtered.map((r) => {
+                const isPending = r.status === 'Pending';
+                const statusBadge = r.status === 'Approved'
                     ? 'bg-emerald-100 text-emerald-700'
-                    : req.status === 'Rejected'
+                    : r.status === 'Rejected'
                         ? 'bg-rose-100 text-rose-700'
                         : 'bg-amber-100 text-amber-800';
 
-                const isPending = req.status === 'Pending';
-                const canApproveOrReject = isAdmin && isPending;
-
-                const approveQtyCellHtml = isAdmin
-                    ? `
-                        <div class="inline-flex items-center justify-center gap-1">
-                            <button type="button" onclick="adjustApproveQty(${rowIdx}, -1)" ${!canApproveOrReject ? 'disabled' : ''}
-                                class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-bold text-sm flex items-center justify-center transition">-</button>
-                            <input type="number" min="0" value="${approvedQty}" ${!canApproveOrReject ? 'disabled' : ''}
-                                onfocus="this.select()" onclick="this.select()"
-                                onchange="setApproveQty(${rowIdx}, this.value)"
-                                class="approve-qty-input w-14 px-1.5 py-1 text-center text-xs font-extrabold border border-slate-300 rounded-lg disabled:bg-slate-50 disabled:text-slate-500">
-                            <button type="button" onclick="adjustApproveQty(${rowIdx}, 1)" ${!canApproveOrReject ? 'disabled' : ''}
-                                class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-bold text-sm flex items-center justify-center transition">+</button>
-                        </div>
-                    `
-                    : `<span class="font-bold text-slate-700 tabular-nums">${approvedQty}</span>`;
-
-                const actionCellHtml = canApproveOrReject
-                    ? `
-                        <div class="inline-flex items-center gap-1.5">
-                            <button type="button" onclick="updateRequestStatus(${rowIdx}, 'Approved')"
-                                class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">Approve</button>
-                            <button type="button" onclick="updateRequestStatus(${rowIdx}, 'Rejected')"
-                                class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer">Reject</button>
-                        </div>
-                    `
-                    : `<span class="text-xs font-medium text-slate-400">${isPending ? 'Menunggu Admin' : 'Selesai'}</span>`;
+                const approvedVal = r.approvedQty !== undefined ? r.approvedQty : r.qty;
 
                 return `
-                    <tr class="hover:bg-slate-50/80 transition" data-req-row="${rowIdx}">
-                        <td class="py-3.5 px-4 align-top">
-                            <div class="font-extrabold text-slate-800">${escapeHtml(req.id)}</div>
-                            <div class="text-xs text-slate-400 tabular-nums">${escapeHtml(req.date || '')}</div>
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-800">${escapeHtml(r.id)}</div>
+                            <div class="text-xs text-slate-400">${escapeHtml(formatDisplayDateTime(r.date))}</div>
                         </td>
-                        <td class="py-3.5 px-4 align-top font-semibold text-slate-700">${escapeHtml(req.division)}</td>
-                        <td class="py-3.5 px-4 align-top">
-                            <div class="font-bold text-slate-800">${escapeHtml(req.productName)}</div>
-                            ${req.notes ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(req.notes)}</div>` : ''}
+                        <td class="py-3.5 px-4 font-semibold text-slate-700">${escapeHtml(r.division)}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-800">${escapeHtml(r.productName)}</div>
+                            ${r.notes ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(r.notes)}</div>` : ''}
                         </td>
-                        <td class="py-3.5 px-4 align-top text-center font-extrabold text-slate-800 tabular-nums">${qty}</td>
-                        <td class="py-3.5 px-4 align-top text-center">${approveQtyCellHtml}</td>
-                        <td class="py-3.5 px-4 align-top text-center">
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusBadge}">${escapeHtml(req.status)}</span>
+                        <td class="py-3.5 px-4 text-center font-bold text-slate-700 tabular-nums">${Number(r.qty) || 1}</td>
+                        <td class="py-3.5 px-4 text-center">
+                            ${(isPending && canApproveOrReject) ? `
+                                <input type="number" id="approve-qty-${escapeAttr(r.id)}" min="0" value="${Number(approvedVal)}"
+                                    onfocus="this.select()" onclick="this.select()"
+                                    onchange="updateRequestApprovedQty('${escapeAttr(r.id)}', this.value)"
+                                    class="w-20 px-2 py-1 text-center text-sm font-bold border border-indigo-200 bg-indigo-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            ` : `
+                                <span class="font-extrabold text-slate-800 tabular-nums">${Number(approvedVal)}</span>
+                            `}
                         </td>
-                        <td class="py-3.5 px-4 align-top text-right">${actionCellHtml}</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusBadge}">${escapeHtml(r.status)}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                            ${isPending ? (canApproveOrReject ? `
+                                <div class="inline-flex items-center gap-1.5">
+                                    <button type="button" onclick="processRequestStatus('${escapeAttr(r.id)}', 'Approved')"
+                                        class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
+                                        Approve
+                                    </button>
+                                    <button type="button" onclick="processRequestStatus('${escapeAttr(r.id)}', 'Rejected')"
+                                        class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer">
+                                        Reject
+                                    </button>
+                                </div>
+                            ` : `
+                                <span class="text-xs font-medium text-amber-600">Menunggu Admin</span>
+                            `) : `
+                                <span class="text-xs text-slate-400">Selesai</span>
+                            `}
+                        </td>
                     </tr>
                 `;
             }).join('');
         }
 
-        function adjustApproveQty(rowIdx, delta) {
-            if (!isCurrentUserAdmin()) return;
-            const statusFilter = document.getElementById('filter-request-status')?.value || 'ALL';
-            const filtered = getRoleFilteredRequests().filter((r) => statusFilter === 'ALL' || r.status === statusFilter);
-            const target = filtered[rowIdx];
-            if (!target) return;
-
-            const current = Math.max(0, Number(target.approvedQty ?? target.qty) || 0);
-            target.approvedQty = Math.max(0, current + delta);
-            saveRequests();
-            renderRequestsTable();
-        }
-
-        function setApproveQty(rowIdx, value) {
-            if (!isCurrentUserAdmin()) return;
-            const statusFilter = document.getElementById('filter-request-status')?.value || 'ALL';
-            const filtered = getRoleFilteredRequests().filter((r) => statusFilter === 'ALL' || r.status === statusFilter);
-            const target = filtered[rowIdx];
-            if (!target) return;
-
-            target.approvedQty = Math.max(0, parseInt(value, 10) || 0);
-            saveRequests();
-            renderRequestsTable();
-        }
-
-        async function updateRequestStatus(rowIdx, newStatus) {
+        async function processRequestStatus(reqId, nextStatus) {
             if (!isCurrentUserAdmin()) {
-                showToast('Aksi Approve/Reject hanya tersedia untuk role admin', 'error');
+                showToast('Hanya role admin yang dapat melakukan Approve atau Reject permintaan', 'error');
                 return;
             }
-            const statusFilter = document.getElementById('filter-request-status')?.value || 'ALL';
-            const filtered = getRoleFilteredRequests().filter((r) => statusFilter === 'ALL' || r.status === statusFilter);
-            const target = filtered[rowIdx];
-            if (!target) return;
+            const req = requests.find((r) => r.id === reqId);
+            if (!req || req.status !== 'Pending') return;
 
-            const rowEl = document.querySelector(`#requests-table-body tr[data-req-row="${rowIdx}"]`);
-            const inputEl = rowEl ? rowEl.querySelector('.approve-qty-input') : null;
-            const approveQty = Math.max(0, parseInt(inputEl ? inputEl.value : (target.approvedQty ?? target.qty), 10) || 0);
+            let matchedProductSku = '';
 
-            target.approvedQty = approveQty;
-            target.status = newStatus;
+            if (nextStatus === 'Approved') {
+                const qtyInput = document.getElementById(`approve-qty-${reqId}`);
+                const approvedQty = qtyInput
+                    ? Math.max(0, parseInt(qtyInput.value, 10) || 0)
+                    : Math.max(0, Number(req.approvedQty ?? req.qty) || 0);
 
-            let matchedSku = '';
-            if (target.productId) {
-                const prod = products.find((p) => p.id === target.productId);
-                if (prod) {
-                    matchedSku = prod.sku || '';
-                    if (newStatus === 'Approved' && approveQty > 0) {
-                        prod.stock = Math.max(0, (Number(prod.stock) || 0) - approveQty);
-                        saveProducts();
-                    }
+                req.approvedQty = approvedQty;
+                req.status = 'Approved';
+
+                const matchedProd = req.productId
+                    ? products.find((p) => p.id === req.productId)
+                    : products.find((p) => String(p.name || '').trim().toLowerCase() === String(req.productName || '').trim().toLowerCase());
+
+                if (matchedProd) {
+                    matchedProductSku = matchedProd.sku || '';
+                    matchedProd.stock = Math.max(0, (Number(matchedProd.stock) || 0) - approvedQty);
+                    saveProducts();
                 }
+
+                saveRequests();
+                refreshAllUI();
+                const synced = await pushRequestStatusToSpreadsheet(req, matchedProductSku);
+                showToast(
+                    synced
+                        ? `Permintaan ${req.id} disetujui (Qty: ${approvedQty}) & tersinkron ke sheet`
+                        : `Permintaan ${req.id} disetujui (Qty Approve: ${approvedQty})`,
+                    'success'
+                );
+            } else {
+                req.status = 'Rejected';
+                saveRequests();
+                refreshAllUI();
+                const synced = await pushRequestStatusToSpreadsheet(req, matchedProductSku);
+                showToast(
+                    synced
+                        ? `Permintaan ${req.id} ditolak & diperbarui di sheet`
+                        : `Permintaan ${req.id} ditolak`,
+                    'error'
+                );
             }
-
-            saveRequests();
-            refreshAllUI();
-
-            const synced = await pushRequestStatusToSpreadsheet(target, matchedSku);
-            showToast(
-                synced
-                    ? `${target.id} di-${newStatus === 'Approved' ? 'Approve' : 'Reject'} & diperbarui di sheet "${REQUESTS_SHEET_NAME}"`
-                    : `${target.id} (${target.productName}) di-${newStatus === 'Approved' ? 'Approve' : 'Reject'} dengan qty ${approveQty}`,
-                'success'
-            );
         }
 
         // ==========================================
-        // 8. PESAN, CSV EXPORT & CONFIRM MODAL
+        // 8. INTERNAL MESSAGES, CSV EXPORT & CONFIRM MODAL
         // ==========================================
-        function openMessageModal() {
+        function loadMessagesFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_MESSAGES);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        messagesList = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+            }
+            messagesList = [];
+        }
+
+        function saveMessagesToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_MESSAGES, JSON.stringify(messagesList));
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function getActiveUsersForMessaging() {
+            return (Array.isArray(usersList) ? usersList : []).filter((u) => {
+                const status = String(u.Status || 'active').trim().toLowerCase();
+                return status === 'active' && String(u.Username || '').trim();
+            });
+        }
+
+        function getMessageRecipientUsernames(msg) {
+            if (!msg) return [];
+            if (Array.isArray(msg.recipients) && msg.recipients.length > 0) {
+                return msg.recipients.map((r) => String(r || '').trim()).filter(Boolean);
+            }
+            const rawTarget = String(msg.target || '').trim();
+            if (!rawTarget) return [];
+            if (rawTarget.toLowerCase().includes('semua user aktif')) {
+                return getActiveUsersForMessaging().map((u) => u.Username);
+            }
+            return rawTarget.split(',').map((s) => s.trim()).filter(Boolean);
+        }
+
+        function isMessageForCurrentUser(msg) {
+            if (!currentUser || !msg) return false;
+            const myUsername = String(currentUser.Username || '').trim().toLowerCase();
+            const myFullName = String(currentUser.FullName || '').trim().toLowerCase();
+            if (!myUsername && !myFullName) return false;
+
+            const sender = String(msg.senderUsername || msg.sender || '').trim().toLowerCase();
+            if (sender && (sender === myUsername || sender === myFullName)) {
+                return true;
+            }
+
+            const recipients = getMessageRecipientUsernames(msg).map((r) => r.toLowerCase());
+            if (recipients.includes('semua user aktif') || recipients.includes('semua')) {
+                return true;
+            }
+
+            return recipients.some((r) => r === myUsername || (myFullName && r === myFullName));
+        }
+
+        function getMessageReadStateForCurrentUser(msg) {
+            const key = String(currentUser?.Username || 'default').trim().toLowerCase();
+            if (msg.readBy && typeof msg.readBy === 'object' && key in msg.readBy) {
+                return Boolean(msg.readBy[key]);
+            }
+            return Boolean(msg.isRead);
+        }
+
+        function setMessageReadStateForCurrentUser(msg, isRead) {
+            const key = String(currentUser?.Username || 'default').trim().toLowerCase();
+            if (!msg.readBy || typeof msg.readBy !== 'object') {
+                msg.readBy = {};
+            }
+            msg.readBy[key] = Boolean(isRead);
+            msg.isRead = Boolean(isRead);
+        }
+
+        function getMessagesForCurrentUser() {
+            return messagesList
+                .filter((msg) => isMessageForCurrentUser(msg))
+                .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        }
+
+        function getUnreadMessagesForCurrentUser() {
+            const myUsername = String(currentUser?.Username || '').trim().toLowerCase();
+            return getMessagesForCurrentUser().filter((msg) => {
+                const sender = String(msg.senderUsername || msg.sender || '').trim().toLowerCase();
+                if (sender === myUsername) return false;
+                return !getMessageReadStateForCurrentUser(msg);
+            });
+        }
+
+        function updateMessageNotificationsUI(triggerIncomingAlert = false) {
+            const unreadList = getUnreadMessagesForCurrentUser();
+            const unreadCount = unreadList.length;
+
+            const sidebarBadge = document.getElementById('sidebar-unread-msg-badge');
+            const dashBadge = document.getElementById('dashboard-unread-msg-badge');
+            const modalPill = document.getElementById('modal-unread-msg-pill');
+            const tabBadge = document.getElementById('tab-inbox-unread-count');
+
+            if (sidebarBadge) {
+                sidebarBadge.textContent = String(unreadCount);
+                sidebarBadge.classList.toggle('hidden', unreadCount === 0);
+            }
+            if (dashBadge) {
+                dashBadge.textContent = `${unreadCount} baru`;
+                dashBadge.classList.toggle('hidden', unreadCount === 0);
+            }
+            if (modalPill) {
+                modalPill.textContent = `${unreadCount} belum dibaca`;
+                modalPill.classList.toggle('hidden', unreadCount === 0);
+            }
+            if (tabBadge) {
+                tabBadge.textContent = String(unreadCount);
+                tabBadge.classList.toggle('hidden', unreadCount === 0);
+            }
+
+            if (triggerIncomingAlert && currentUser && unreadCount > 0) {
+                const newlyArrived = unreadList.filter((m) => !lastNotifiedMessageIds.has(m.id));
+                unreadList.forEach((m) => lastNotifiedMessageIds.add(m.id));
+                if (newlyArrived.length > 0) {
+                    const latest = newlyArrived[0];
+                    showToast(
+                        `Pesan masuk dari ${latest.senderName || latest.senderUsername || 'User'} (${latest.createdAt || ''}): "${String(latest.body || '').slice(0, 60)}"`,
+                        'success'
+                    );
+                }
+            }
+        }
+
+        function renderActiveUsersChecklist() {
+            const container = document.getElementById('msg-active-users-checklist');
+            const countEl = document.getElementById('msg-active-users-count');
+            const allCheckbox = document.getElementById('msg-send-to-all-active');
+            if (!container) return;
+
+            const activeUsers = getActiveUsersForMessaging();
+            if (countEl) {
+                countEl.textContent = `${activeUsers.length} aktif`;
+            }
+
+            if (activeUsers.length === 0) {
+                container.innerHTML = `<div class="p-3 text-center text-xs text-slate-400">Tidak ada user berstatus aktif</div>`;
+                if (allCheckbox) allCheckbox.checked = false;
+                return;
+            }
+
+            container.innerHTML = activeUsers.map((u) => {
+                const labelName = u.FullName && u.FullName.toLowerCase() !== u.Username.toLowerCase()
+                    ? `${u.FullName} (${u.Username})`
+                    : u.Username;
+                return `
+                    <label class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-white text-xs cursor-pointer transition">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <input type="checkbox" name="msg-recipient-user" value="${escapeAttr(u.Username)}"
+                                onchange="syncSendToAllCheckboxState()"
+                                class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span class="font-semibold text-slate-800 truncate">${escapeHtml(labelName)}</span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-100 text-emerald-700 shrink-0">
+                            ${escapeHtml(u.Role || 'user')}
+                        </span>
+                    </label>
+                `;
+            }).join('');
+
+            if (allCheckbox) allCheckbox.checked = false;
+        }
+
+        function toggleSendToAllActiveUsers(checked) {
+            const boxes = document.querySelectorAll('input[name="msg-recipient-user"]');
+            boxes.forEach((cb) => {
+                cb.checked = Boolean(checked);
+            });
+        }
+
+        function selectAllActiveMessageRecipients(selectAll) {
+            const allCheckbox = document.getElementById('msg-send-to-all-active');
+            if (allCheckbox) allCheckbox.checked = Boolean(selectAll);
+            toggleSendToAllActiveUsers(Boolean(selectAll));
+        }
+
+        function syncSendToAllCheckboxState() {
+            const boxes = [...document.querySelectorAll('input[name="msg-recipient-user"]')];
+            const allCheckbox = document.getElementById('msg-send-to-all-active');
+            if (!allCheckbox) return;
+            allCheckbox.checked = boxes.length > 0 && boxes.every((cb) => cb.checked);
+        }
+
+        function switchMessageModalTab(tabName) {
+            const composeTab = document.getElementById('msg-tab-compose');
+            const inboxTab = document.getElementById('msg-tab-inbox');
+            const composeForm = document.getElementById('message-compose-form');
+            const inboxPanel = document.getElementById('message-inbox-panel');
+
+            const isInbox = tabName === 'inbox';
+            if (composeTab) {
+                composeTab.className = isInbox
+                    ? 'px-3.5 py-2 text-xs font-bold rounded-t-xl text-slate-600 hover:text-slate-900 transition cursor-pointer'
+                    : 'px-3.5 py-2 text-xs font-bold rounded-t-xl bg-white text-indigo-600 border-t border-x border-slate-200 transition cursor-pointer';
+            }
+            if (inboxTab) {
+                inboxTab.className = isInbox
+                    ? 'px-3.5 py-2 text-xs font-bold rounded-t-xl bg-white text-indigo-600 border-t border-x border-slate-200 inline-flex items-center gap-1.5 transition cursor-pointer'
+                    : 'px-3.5 py-2 text-xs font-bold rounded-t-xl text-slate-600 hover:text-slate-900 inline-flex items-center gap-1.5 transition cursor-pointer';
+            }
+            if (composeForm) composeForm.classList.toggle('hidden', isInbox);
+            if (inboxPanel) inboxPanel.classList.toggle('hidden', !isInbox);
+
+            if (isInbox) {
+                renderUserMessagesList();
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function setMessageReadFilter(filterVal) {
+            messageReadFilter = filterVal || 'ALL';
+            renderUserMessagesList();
+        }
+
+        function setMessageDirectionFilter(directionVal) {
+            messageDirectionFilter = directionVal === 'OUTBOX' ? 'OUTBOX' : 'INBOX';
+            const btnInbox = document.getElementById('msg-dir-inbox');
+            const btnOutbox = document.getElementById('msg-dir-outbox');
+
+            const activeCls = 'px-3 py-1 rounded-lg bg-white text-indigo-600 shadow-2xs cursor-pointer';
+            const idleCls = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
+
+            if (btnInbox) btnInbox.className = messageDirectionFilter === 'INBOX' ? activeCls : idleCls;
+            if (btnOutbox) btnOutbox.className = messageDirectionFilter === 'OUTBOX' ? activeCls : idleCls;
+
+            renderUserMessagesList();
+            if (!isOutgoingMessageForCurrentUser && messageDirectionFilter === 'INBOX') {
+                markIncomingMessagesAsReadOnView();
+            }
+        }
+
+        function isOutgoingMessageForCurrentUser(msg) {
+            if (!currentUser || !msg) return false;
+            const myUsername = String(currentUser.Username || '').trim().toLowerCase();
+            const myFullName = String(currentUser.FullName || '').trim().toLowerCase();
+            const sender = String(msg.senderUsername || msg.sender || '').trim().toLowerCase();
+            return Boolean(sender) && (sender === myUsername || (myFullName && sender === myFullName));
+        }
+
+        function markIncomingMessagesAsReadOnView() {
+            if (!currentUser) return;
+            const incomingMsgs = getMessagesForCurrentUser().filter((msg) => !isOutgoingMessageForCurrentUser(msg));
+            let changed = false;
+
+            incomingMsgs.forEach((msg) => {
+                if (!getMessageReadStateForCurrentUser(msg)) {
+                    setMessageReadStateForCurrentUser(msg, true);
+                    changed = true;
+                    pushMessageSyncToSpreadsheet('markMessageRead', {
+                        id: msg.id,
+                        username: currentUser.Username,
+                        isRead: true,
+                        updatedAt: getFormattedNow()
+                    });
+                }
+            });
+
+            if (changed) {
+                saveMessagesToStorage();
+                updateMessageNotificationsUI(false);
+            }
+        }
+
+        function renderUserMessagesList() {
+            const listEl = document.getElementById('user-messages-list');
+            const summaryEl = document.getElementById('msg-read-summary-text');
+            if (!listEl) return;
+
+            if (!currentUser) {
+                if (summaryEl) summaryEl.textContent = '';
+                listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">Silakan login untuk melihat pesan Anda</div>`;
+                return;
+            }
+
+            const isOutbox = messageDirectionFilter === 'OUTBOX';
+            const userMsgs = getMessagesForCurrentUser().filter((msg) => {
+                const isSentByMe = isOutgoingMessageForCurrentUser(msg);
+                return isOutbox ? isSentByMe : !isSentByMe;
+            });
+
+            const readCount = userMsgs.filter((m) => getMessageReadStateForCurrentUser(m)).length;
+            const unreadCount = userMsgs.length - readCount;
+            if (summaryEl) {
+                summaryEl.textContent = `${userMsgs.length} pesan • ${readCount} Read • ${unreadCount} Unread`;
+            }
+
+            if (userMsgs.length === 0) {
+                const emptyLabel = isOutbox ? 'Belum ada pesan keluar' : 'Belum ada pesan masuk';
+                listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">${emptyLabel} untuk akun ${escapeHtml(currentUser.Username)}</div>`;
+                return;
+            }
+
+            listEl.innerHTML = userMsgs.map((msg) => {
+                const isRead = getMessageReadStateForCurrentUser(msg);
+                const statusBadge = isRead
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Read</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">Unread</span>`;
+
+                const recipientsText = getMessageRecipientUsernames(msg).join(', ') || 'User Aktif';
+
+                return `
+                    <div onclick="handleReadSingleMessage('${escapeAttr(msg.id)}')"
+                        class="p-4 rounded-2xl border ${isRead ? 'bg-white border-slate-200/80' : 'bg-indigo-50/40 border-indigo-200'} space-y-2.5 cursor-pointer hover:border-indigo-300 transition">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-extrabold text-slate-900">${escapeHtml(msg.senderName || msg.senderUsername || 'User')}</span>
+                                    <span class="text-[11px] text-slate-400">→ ${escapeHtml(recipientsText)}</span>
+                                    ${statusBadge}
+                                </div>
+                                <div class="text-[11px] text-slate-400 mt-0.5 tabular-nums">🕒 ${escapeHtml(formatDisplayDateTime(msg.createdAt) || getFormattedNow())}</div>
+                            </div>
+                        </div>
+
+                        <p class="text-xs sm:text-sm text-slate-700 whitespace-pre-line">${escapeHtml(msg.body || '')}</p>
+                    </div>
+                `;
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function handleReadSingleMessage(messageId) {
+            const msg = messagesList.find((m) => m.id === messageId);
+            if (!msg || !currentUser) return;
+            if (!getMessageReadStateForCurrentUser(msg)) {
+                setMessageReadStateForCurrentUser(msg, true);
+                saveMessagesToStorage();
+                updateMessageNotificationsUI(false);
+                renderUserMessagesList();
+                pushMessageSyncToSpreadsheet('markMessageRead', {
+                    id: msg.id,
+                    username: currentUser.Username,
+                    isRead: true,
+                    updatedAt: getFormattedNow()
+                });
+            }
+        }
+
+        async function syncMessagesFromSpreadsheet(notify = false) {
+            loadMessagesFromStorage();
+            const webAppUrl = getSharedWebAppUrl();
+            if (!webAppUrl) {
+                updateMessageNotificationsUI(true);
+                return false;
+            }
+            try {
+                const sep = webAppUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${webAppUrl}${sep}action=getMessages&sheet=${encodeURIComponent(MESSAGE_SHEET_NAME)}&_=${Date.now()}`, {
+                    cache: 'no-store'
+                });
+                if (res.ok) {
+                    const payload = await res.json();
+                    const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
+                    if (Array.isArray(rows) && rows.length > 0) {
+                        const existingMap = new Map(messagesList.map((m) => [m.id, m]));
+                        rows.forEach((r, idx) => {
+                            const id = String(r.id || r.ID || `msg_${idx + 1}`).trim();
+                            const prev = existingMap.get(id) || {};
+                            const recipients = Array.isArray(r.recipients)
+                                ? r.recipients
+                                : String(r.recipients || r.target || '').split(',').map((s) => s.trim()).filter(Boolean);
+                            const mergedReadBy = {
+                                ...(r.readBy && typeof r.readBy === 'object' ? r.readBy : {}),
+                                ...(prev.readBy && typeof prev.readBy === 'object' ? prev.readBy : {})
+                            };
+                            existingMap.set(id, {
+                                ...prev,
+                                id,
+                                senderUsername: String(r.senderUsername || r.sender || prev.senderUsername || '').trim(),
+                                senderName: String(r.senderName || r.sender || prev.senderName || '').trim(),
+                                recipients: recipients.length > 0 ? recipients : (prev.recipients || []),
+                                target: String(r.target || recipients.join(', ') || prev.target || '').trim(),
+                                body: String(r.body || r.message || prev.body || '').trim(),
+                                createdAt: formatDisplayDateTime(r.createdAt || prev.createdAt || getFormattedNow()),
+                                isRead: r.isRead !== undefined ? Boolean(r.isRead) : Boolean(prev.isRead),
+                                readBy: mergedReadBy
+                            });
+                        });
+                        messagesList = [...existingMap.values()];
+                        saveMessagesToStorage();
+                    }
+                }
+            } catch (e) {
+                console.warn('Gagal memuat pesan dari server:', e);
+            }
+
+            updateMessageNotificationsUI(true);
+            if (notify) renderUserMessagesList();
+            return true;
+        }
+
+        async function pushMessageSyncToSpreadsheet(actionName, payloadData) {
+            const webAppUrl = getSharedWebAppUrl();
+            if (!webAppUrl) return false;
+            try {
+                const res = await fetch(webAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: actionName,
+                        sheetId: SHEET_ID,
+                        sheetName: MESSAGE_SHEET_NAME,
+                        ...payloadData
+                    })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const result = await res.json().catch(() => ({}));
+                return result.success !== false;
+            } catch (err) {
+                console.warn(`Gagal sinkron pesan (${actionName}):`, err);
+                return false;
+            }
+        }
+
+        async function handleSendMessage(event) {
+            if (event) event.preventDefault();
+            if (!currentUser) {
+                showToast('Silakan login terlebih dahulu', 'error');
+                return;
+            }
+
+            const bodyInput = document.getElementById('msg-body');
+            const bodyText = (bodyInput ? bodyInput.value : '').trim();
+            if (!bodyText) {
+                showToast('Isi pesan wajib diisi', 'error');
+                return;
+            }
+
+            const sendToAll = Boolean(document.getElementById('msg-send-to-all-active')?.checked);
+            const activeUsers = getActiveUsersForMessaging();
+            const checkedBoxes = [...document.querySelectorAll('input[name="msg-recipient-user"]:checked')];
+
+            let recipients = [];
+            if (sendToAll) {
+                recipients = activeUsers.map((u) => u.Username);
+            } else {
+                recipients = checkedBoxes.map((cb) => cb.value.trim()).filter(Boolean);
+            }
+
+            if (recipients.length === 0) {
+                showToast('Pilih minimal satu user aktif atau centang "Kirim ke Semua User Aktif"', 'error');
+                return;
+            }
+
+            const nowStr = getFormattedNow();
+            const newMsg = {
+                id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                senderUsername: currentUser.Username,
+                senderName: currentUser.FullName || currentUser.Username,
+                recipients: recipients,
+                target: sendToAll ? 'Semua User Aktif' : recipients.join(', '),
+                body: bodyText,
+                createdAt: nowStr,
+                isRead: false,
+                readBy: {
+                    [String(currentUser.Username || '').trim().toLowerCase()]: true
+                }
+            };
+
+            messagesList.unshift(newMsg);
+            saveMessagesToStorage();
+            if (bodyInput) bodyInput.value = '';
+            updateMessageNotificationsUI(false);
+            renderUserMessagesList();
+
+            await pushMessageSyncToSpreadsheet('sendMessage', {
+                message: newMsg
+            });
+
+            showToast(`Pesan terkirim ke ${newMsg.target}`, 'success');
+            setMessageDirectionFilter('OUTBOX');
+            switchMessageModalTab('inbox');
+        }
+
+        function openMessageModal(initialTab = 'compose') {
             const modal = document.getElementById('message-modal');
+            const bodyEl = document.getElementById('msg-body');
+            if (bodyEl) bodyEl.value = '';
+            renderActiveUsersChecklist();
+            renderUserMessagesList();
+            switchMessageModalTab(initialTab);
+            if (initialTab === 'inbox' && messageDirectionFilter === 'INBOX') {
+                markIncomingMessagesAsReadOnView();
+                renderUserMessagesList();
+            }
             if (modal) modal.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
@@ -5299,70 +6131,14 @@
             if (modal) modal.classList.add('hidden');
         }
 
-        function handleSendMessage(event) {
-            event.preventDefault();
-            const target = document.getElementById('msg-target').value;
-            const body = document.getElementById('msg-body').value.trim();
-            if (!body) return;
-
-            document.getElementById('msg-body').value = '';
-            closeMessageModal();
-            showToast(`Pesan terkirim ke "${target}"`, 'success');
-        }
-
-        function exportToCSV() {
-            const headers = ['SKU', 'Nama Barang', 'Kategori', 'Rak', 'Stok', 'Satuan', 'Keterangan'];
-            const rows = products.map((p) => [
-                p.sku,
-                p.name,
-                p.category,
-                p.rack,
-                Number(p.stock) || 0,
-                p.unit || 'PCS',
-                p.notes || ''
-            ]);
-
-            const csvContent = [headers, ...rows]
-                .map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
-                .join('\n');
-
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `katalog_inventaris_${new Date().toISOString().slice(0, 10)}.csv`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('File CSV katalog produk berhasil diunduh', 'success');
-        }
-
-        function openResetConfirmModal() {
-            openConfirmModal(
-                'Reset Data',
-                'Semua perubahan lokal pada produk dan permintaan akan dikembalikan ke data awal. Lanjutkan?',
-                () => {
-                    products = [...SAMPLE_PRODUCTS];
-                    requests = [...SAMPLE_REQUESTS];
-                    cartItems = [];
-                    saveProducts();
-                    saveRequests();
-                    closeConfirmModal();
-                    refreshAllUI();
-                    showToast('Data berhasil direset', 'success');
-                }
-            );
-        }
-
         function openConfirmModal(title, message, onConfirm) {
             const modal = document.getElementById('confirm-modal');
             const titleEl = document.getElementById('confirm-title');
             const msgEl = document.getElementById('confirm-message');
             const actionBtn = document.getElementById('confirm-action-btn');
 
-            if (titleEl) titleEl.textContent = title;
-            if (msgEl) msgEl.textContent = message;
+            if (titleEl) titleEl.textContent = title || 'Konfirmasi';
+            if (msgEl) msgEl.textContent = message || '';
             if (actionBtn) {
                 actionBtn.onclick = () => {
                     if (typeof onConfirm === 'function') onConfirm();
