@@ -671,41 +671,43 @@
                      VIEW 3: STOK OPNAME
                      ========================================== -->
                 <section id="view-opname" class="hidden space-y-5">
-                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
                         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                            <div>
-                                <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                            <div class="shrink-0">
+                                <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2 whitespace-nowrap">
                                     <span>📈</span>
                                     <span>Stok Opname</span>
                                 </h2>
                             </div>
 
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <button type="button" onclick="syncOpnameFromSpreadsheet(true)"
-                                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-indigo-600 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
-                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                                    <span>Sync Sheet</span>
-                                </button>
-                                <button type="button" onclick="exportOpnameToCSV()"
-                                    class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
-                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                                    <span>Export CSV</span>
-                                </button>
-                                <button type="button" onclick="openResetOpnameConfirmModal()"
-                                    class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
-                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                                    <span>Reset Qty Fisik</span>
-                                </button>
-                            </div>
-                        </div>
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-end gap-2.5 flex-1 min-w-0">
+                                <div class="relative w-full sm:w-64 lg:w-72 shrink-0">
+                                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
+                                        <i data-lucide="search" class="w-4 h-4"></i>
+                                    </span>
+                                    <input type="text" id="opname-search-input" oninput="handleOpnameSearchInput()"
+                                        placeholder="Cari SKU, nama barang, atau rak..."
+                                        class="w-full pl-9 pr-3 py-2 text-xs font-medium bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                                </div>
 
-                        <div class="relative max-w-md">
-                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
-                                <i data-lucide="search" class="w-4 h-4"></i>
-                            </span>
-                            <input type="text" id="opname-search-input" oninput="handleOpnameSearchInput()"
-                                placeholder="Cari SKU, nama barang, atau rak opname..."
-                                class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                                <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+                                    <button type="button" onclick="syncOpnameFromSpreadsheet(true)"
+                                        class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-indigo-600 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer">
+                                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                        <span>Sync Sheet</span>
+                                    </button>
+                                    <button type="button" onclick="exportOpnameToCSV()"
+                                        class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer">
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                        <span>Export CSV</span>
+                                    </button>
+                                    <button type="button" onclick="openResetOpnameConfirmModal()"
+                                        class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer">
+                                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                        <span>Reset Qty Fisik</span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -834,7 +836,8 @@
                                         <th class="py-3.5 px-4">Email</th>
                                         <th class="py-3.5 px-4 text-center">Role</th>
                                         <th class="py-3.5 px-4 text-center">Status</th>
-                                        <th class="py-3.5 px-4">Dibuat Pada</th>
+                                        <th class="py-3.5 px-4">Date Created</th>
+                                        <th class="py-3.5 px-4">Last Login</th>
                                         <th class="py-3.5 px-4 text-right">Aksi</th>
                                     </tr>
                                 </thead>
@@ -2181,9 +2184,11 @@
             const status = String(normalized.status ?? normalized.aktif ?? 'active').trim().toLowerCase() || 'active';
             const lockUntil = String(normalized.lockuntil ?? '').trim();
             const loginAttempts = Math.max(0, parseInt(normalized.loginattempts ?? 0, 10) || 0);
-            const fullName = String(normalized.fullname ?? normalized.namalengkap ?? normalized.nama ?? username).trim() || username;
-            const rawCreatedAt = normalized.createdat ?? normalized.dibuatpada ?? '';
+            const fullName = String(normalized.namalengkap ?? normalized.fullname ?? normalized.nama ?? username).trim() || username;
+            const rawCreatedAt = normalized.datecreated ?? normalized.createdat ?? normalized.dibuatpada ?? '';
             const createdAt = formatDisplayDateTime(rawCreatedAt);
+            const rawLastLogin = normalized.lastlogin ?? normalized.loginTerakhir ?? normalized.loginterakhir ?? '';
+            const lastLogin = formatDisplayDateTime(rawLastLogin);
 
             return {
                 Username: username,
@@ -2197,7 +2202,8 @@
                 LockUntil: lockUntil,
                 LoginAttempts: loginAttempts,
                 FullName: fullName,
-                CreatedAt: createdAt
+                CreatedAt: createdAt,
+                LastLogin: lastLogin
             };
         }
 
@@ -2214,7 +2220,7 @@
             if (!tbody) return;
 
             if (!Array.isArray(usersList) || usersList.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">Belum ada user terdaftar di sheet "${escapeHtml(USER_SHEET_NAME)}"</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-sm text-slate-400">Belum ada user terdaftar di sheet "${escapeHtml(USER_SHEET_NAME)}"</td></tr>`;
                 return;
             }
 
@@ -2240,6 +2246,7 @@
                             <span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusBadge}">${escapeHtml(u.Status || 'active')}</span>
                         </td>
                         <td class="py-3.5 px-4 text-xs text-slate-400 tabular-nums">${escapeHtml(formatDisplayDateTime(u.CreatedAt) || '-')}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-500 tabular-nums">${escapeHtml(formatDisplayDateTime(u.LastLogin) || '-')}</td>
                         <td class="py-3.5 px-4 text-right">
                             <div class="inline-flex items-center gap-1.5">
                                 <button type="button" onclick="openUserFormModal('${escapeAttr(u.Username)}')"
@@ -2370,6 +2377,9 @@
             const createdAt = idx !== -1 && usersList[idx].CreatedAt
                 ? formatDisplayDateTime(usersList[idx].CreatedAt)
                 : getFormattedNow();
+            const lastLogin = idx !== -1 && usersList[idx].LastLogin
+                ? formatDisplayDateTime(usersList[idx].LastLogin)
+                : '';
 
             const updatedUser = {
                 Username: username,
@@ -2383,7 +2393,8 @@
                 LockUntil: '',
                 LoginAttempts: 0,
                 FullName: fullName,
-                CreatedAt: createdAt
+                CreatedAt: createdAt,
+                LastLogin: lastLogin
             };
 
             if (idx !== -1) {
@@ -2403,7 +2414,8 @@
                 role,
                 status,
                 password: rawPassword || '',
-                createdAt
+                createdAt,
+                lastLogin
             });
 
             showToast(
@@ -3084,12 +3096,17 @@
 
                 const sessionToken = userRecord.SessionToken || hashedInput.slice(0, 16) || `tok_${Date.now()}`;
                 const sessionExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+                const loginTimeStr = getFormattedNow();
 
                 userRecord.LoginAttempts = 0;
                 userRecord.LockUntil = '';
                 userRecord.SessionToken = sessionToken;
                 userRecord.SessionExpiry = sessionExpiry;
+                userRecord.LastLogin = loginTimeStr;
                 saveUsersToStorage();
+                renderUsersTable();
+
+                await pushLastLoginToSpreadsheet(userRecord.Username, loginTimeStr);
 
                 sessionStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify({
                     username: userRecord.Username,
@@ -3177,7 +3194,8 @@
                 LockUntil: '',
                 LoginAttempts: 0,
                 FullName: fullName,
-                CreatedAt: createdAt
+                CreatedAt: createdAt,
+                LastLogin: ''
             };
 
             usersList.push(newUser);
@@ -3191,7 +3209,8 @@
                 role: newUser.Role,
                 status: 'active',
                 password,
-                createdAt: createdAt
+                createdAt: createdAt,
+                lastLogin: ''
             });
 
             const loginUserEl = document.getElementById('login-username');
@@ -3220,6 +3239,35 @@
                     showToast('Anda telah logout', 'success');
                 }
             );
+        }
+
+        async function pushLastLoginToSpreadsheet(username, lastLoginStr) {
+            const cleanUser = String(username || '').trim();
+            const cleanTime = String(lastLoginStr || '').trim() || getFormattedNow();
+            if (!cleanUser) return false;
+
+            const webAppUrl = getSharedWebAppUrl();
+            if (!webAppUrl) return false;
+
+            try {
+                const res = await fetch(webAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'updateLastLogin',
+                        sheetId: SHEET_ID,
+                        sheetName: USER_SHEET_NAME,
+                        username: cleanUser,
+                        lastLogin: cleanTime
+                    })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const result = await res.json().catch(() => ({}));
+                return result.success !== false;
+            } catch (err) {
+                console.warn('Gagal memperbarui Last Login ke sheet User:', err);
+                return false;
+            }
         }
 
         function toggleMobileSidebar(open) {
@@ -3691,10 +3739,11 @@
             const rawSafetyStock = parseSheetNumeric(
                 normalized.safetystock ??
                 normalized.safetystok ??
+                normalized.safety ??
                 normalized.minstock ??
                 normalized.batasmin ??
                 normalized.min ??
-                (rawValues.length > 10 ? rawValues[10] : 0),
+                (rawValues.length > 10 ? rawValues[10] : undefined),
                 0
             );
             const safetyStock = Math.max(0, rawSafetyStock);
@@ -3984,11 +4033,12 @@
                 return webAppProducts.map((wp) => {
                     const extra = csvBySku.get(String(wp.sku).trim().toUpperCase());
                     if (!extra) return wp;
+                    const resolvedSafety = extra.safetyStock > 0 ? extra.safetyStock : (wp.safetyStock ?? extra.safetyStock ?? 0);
                     return {
                         ...wp,
                         average: wp.average || extra.average || 0,
-                        safetyStock: extra.safetyStock ?? wp.safetyStock ?? wp.minStock ?? 0,
-                        minStock: extra.safetyStock ?? wp.minStock ?? 5,
+                        safetyStock: resolvedSafety,
+                        minStock: resolvedSafety,
                         ospo: wp.ospo || extra.ospo || 0,
                         ospr: wp.ospr || extra.ospr || 0,
                         qtyPr: wp.qtyPr || extra.qtyPr || 0
@@ -4172,7 +4222,8 @@
                 : 'space-y-3.5';
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-sm text-slate-400">Tidak ada produk yang cocok dengan pencarian opname</td></tr>`;
+                container.innerHTML = '';
+                if (emptyEl) emptyEl.classList.remove('hidden');
                 if (paginationBar) paginationBar.classList.add('hidden');
                 return;
             }
