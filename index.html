@@ -603,7 +603,11 @@
                                     <i data-lucide="search" class="w-4 h-4"></i>
                                 </span>
                                 <input type="text" id="search-input" placeholder="Cari produk, kode, rak..."
-                                    class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                                    class="w-full pl-9 pr-9 py-2 text-xs sm:text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                                <button type="button" id="search-clear-btn" onclick="clearCatalogSearch()" aria-label="Hapus pencarian katalog" title="Hapus pencarian"
+                                    class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer transition">
+                                    <span class="w-5 h-5 rounded-full hover:bg-slate-200/80 flex items-center justify-center text-sm font-bold leading-none">&times;</span>
+                                </button>
                             </div>
 
                             <div class="lg:col-span-3">
@@ -687,7 +691,11 @@
                                     </span>
                                     <input type="text" id="opname-search-input" oninput="handleOpnameSearchInput()"
                                         placeholder="Cari SKU, nama barang, atau rak..."
-                                        class="w-full pl-9 pr-3 py-2 text-xs font-medium bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                                        class="w-full pl-9 pr-9 py-2 text-xs font-medium bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                                    <button type="button" id="opname-search-clear-btn" onclick="clearOpnameSearch()" aria-label="Hapus pencarian stok opname" title="Hapus pencarian"
+                                        class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer transition">
+                                        <span class="w-5 h-5 rounded-full hover:bg-slate-200/80 flex items-center justify-center text-sm font-bold leading-none">&times;</span>
+                                    </button>
                                 </div>
 
                                 <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
@@ -770,11 +778,6 @@
                                 class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-600"></i>
                                 <span>Sync</span>
-                            </button>
-                            <button type="button" onclick="openNewRequestModal()"
-                                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                <span>Buat Permintaan</span>
                             </button>
                         </div>
                     </div>
@@ -2750,7 +2753,9 @@
             const filterRackEl = document.getElementById('filter-rack');
 
             if (searchInputEl) {
+                searchInputEl.addEventListener('focus', () => selectAllRackInput(searchInputEl));
                 searchInputEl.addEventListener('input', () => {
+                    syncSearchClearButtonVisibility('search-input', 'search-clear-btn');
                     clearTimeout(searchDebounceTimer);
                     searchDebounceTimer = setTimeout(() => {
                         catalogCurrentPage = 1;
@@ -2758,6 +2763,12 @@
                     }, 120);
                 });
             }
+            const opnameSearchEl = document.getElementById('opname-search-input');
+            if (opnameSearchEl) {
+                opnameSearchEl.addEventListener('focus', () => selectAllRackInput(opnameSearchEl));
+            }
+            syncSearchClearButtonVisibility('search-input', 'search-clear-btn');
+            syncSearchClearButtonVisibility('opname-search-input', 'opname-search-clear-btn');
             if (filterRackEl) {
                 filterRackEl.addEventListener('change', () => {
                     catalogCurrentPage = 1;
@@ -5036,9 +5047,38 @@
             const catEl = document.getElementById('filter-category');
             const rackEl = document.getElementById('filter-rack');
             if (searchEl) searchEl.value = '';
+            syncSearchClearButtonVisibility('search-input', 'search-clear-btn');
             if (catEl) catEl.value = 'ALL';
             if (rackEl) rackEl.value = 'ALL';
             renderCatalogTable();
+        }
+
+        function syncSearchClearButtonVisibility(inputId, btnId) {
+            const inputEl = document.getElementById(inputId);
+            const btnEl = document.getElementById(btnId);
+            if (!inputEl || !btnEl) return;
+            const hasText = String(inputEl.value || '').length > 0;
+            btnEl.classList.toggle('hidden', !hasText);
+        }
+
+        function clearCatalogSearch() {
+            const searchEl = document.getElementById('search-input');
+            if (!searchEl) return;
+            searchEl.value = '';
+            syncSearchClearButtonVisibility('search-input', 'search-clear-btn');
+            catalogCurrentPage = 1;
+            renderCatalogTable();
+            searchEl.focus();
+        }
+
+        function clearOpnameSearch() {
+            const searchEl = document.getElementById('opname-search-input');
+            if (!searchEl) return;
+            searchEl.value = '';
+            syncSearchClearButtonVisibility('opname-search-input', 'opname-search-clear-btn');
+            opnameCurrentPage = 1;
+            renderOpnameTable();
+            searchEl.focus();
         }
 
         function addToCart(productId) {
@@ -5507,6 +5547,7 @@
         }
 
         function handleOpnameSearchInput() {
+            syncSearchClearButtonVisibility('opname-search-input', 'opname-search-clear-btn');
             opnameCurrentPage = 1;
             renderOpnameTable();
         }
