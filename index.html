@@ -4332,7 +4332,35 @@
             if (modal) modal.classList.add('hidden');
         }
 
-        function handlePrSubmissionSubmit(event) {
+        async function pushProposePrToSpreadsheet(prod, totalQtyPr) {
+            const webAppUrl = getSharedWebAppUrl();
+            if (!webAppUrl || !prod) return { ok: false, error: 'URL Web App belum dikonfigurasi' };
+            try {
+                const res = await fetch(webAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'updateProposePR',
+                        sku: prod.sku,
+                        code: prod.sku,
+                        productName: prod.name,
+                        qtyPr: totalQtyPr,
+                        qty: totalQtyPr
+                    })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const result = await res.json().catch(() => ({}));
+                if (result.success === false || result.ok === false) {
+                    throw new Error(result.error || 'Gagal menulis Propose New PR ke Google Sheet');
+                }
+                return { ok: true, row: result.row, column: result.column || 'AB' };
+            } catch (err) {
+                console.warn('Gagal mengirim Qty PR ke Google Sheet:', err);
+                return { ok: false, error: err && err.message ? err.message : String(err) };
+            }
+        }
+
+        async function handlePrSubmissionSubmit(event) {
             event.preventDefault();
             const prodId = document.getElementById('pr-modal-product-id')?.value;
             const qtyInput = document.getElementById('pr-modal-qty');
@@ -4344,7 +4372,13 @@
             saveProducts();
             closePrSubmissionModal();
             refreshAllUI();
-            showToast(`Pengajuan PR ${prod.sku} (+${addedQty}) disimpan. Total Qty PR: ${prod.qtyPr}`, 'success');
+
+            const syncRes = await pushProposePrToSpreadsheet(prod, prod.qtyPr);
+            if (syncRes.ok) {
+                showToast(`Qty PR ${prod.sku} (${prod.qtyPr}) tersimpan ke Google Sheet (Kolom ${syncRes.column})`, 'success');
+            } else {
+                showToast(`Qty PR ${prod.sku} (${prod.qtyPr}) tersimpan lokal, gagal ke Sheet: ${syncRes.error}`, 'error');
+            }
         }
 
         function updateCartItemQty(index, newQty) {
