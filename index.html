@@ -726,6 +726,7 @@
                                     <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                                         <th class="py-3.5 px-4 max-w-xs sm:max-w-sm">Produk</th>
                                         <th class="py-3.5 px-4 whitespace-nowrap">Rak</th>
+                                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Stok Sistem</th>
                                         <th class="py-3.5 px-4 text-center whitespace-nowrap">Stok Fisik</th>
                                         <th class="py-3.5 px-4 text-center whitespace-nowrap">Selisih</th>
                                         <th class="py-3.5 px-4 text-center whitespace-nowrap">Waktu SO</th>
@@ -1362,23 +1363,29 @@
 
                             <div>
                                 <label for="pr-modal-qty" class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                    Jumlah PR <span class="text-rose-500">*</span>
+                                    Jumlah PR <span class="text-[11px] font-normal text-slate-400">(isi 0 atau kosongkan untuk reset)</span>
                                 </label>
-                                <input type="number" id="pr-modal-qty" min="1" value="1" required
+                                <input type="number" id="pr-modal-qty" min="0" value="" placeholder="Kosongkan atau isi 0 untuk reset PR"
                                     onfocus="this.select()" onclick="this.select()"
                                     class="w-full px-3.5 py-2.5 text-sm font-bold text-slate-900 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             </div>
                         </div>
 
-                        <div class="bg-slate-50 px-6 py-3.5 flex justify-end gap-2 border-t border-slate-100">
-                            <button type="button" onclick="closePrSubmissionModal()"
-                                class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 cursor-pointer">
-                                Batal
+                        <div class="bg-slate-50 px-6 py-3.5 flex items-center justify-between gap-2 border-t border-slate-100">
+                            <button type="button" onclick="resetPrSubmissionInput()"
+                                class="px-3.5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl cursor-pointer">
+                                Reset / Kosongkan
                             </button>
-                            <button type="submit"
-                                class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl cursor-pointer">
-                                Simpan PR
-                            </button>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="closePrSubmissionModal()"
+                                    class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 cursor-pointer">
+                                    Batal
+                                </button>
+                                <button type="submit"
+                                    class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl cursor-pointer">
+                                    Simpan PR
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -3990,7 +3997,6 @@
         }
 
         async function fetchInventoryFromGoogleSheet() {
-            let webAppProducts = [];
             const webAppUrl = getSharedWebAppUrl();
             if (webAppUrl) {
                 try {
@@ -4001,16 +4007,16 @@
                     if (res.ok) {
                         const payload = await res.json();
                         const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
-                        webAppProducts = rows
+                        const mapped = rows
                             .map((row, idx) => mapSheetRowToProduct(row, idx))
                             .filter(Boolean);
+                        if (mapped.length > 0) return mapped;
                     }
                 } catch (err) {
                     console.warn('Gagal mengambil via Web App:', err);
                 }
             }
 
-            let csvProducts = [];
             try {
                 const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}&_=${Date.now()}`;
                 const csvRes = await fetch(csvUrl, { cache: 'no-store' });
@@ -4019,7 +4025,7 @@
                     const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
                     if (lines.length >= 2) {
                         const headers = parseCsvLine(lines[0]).map((h) => h.trim());
-                        csvProducts = lines
+                        return lines
                             .slice(1)
                             .map((line, idx) => {
                                 const vals = parseCsvLine(line);
@@ -4036,29 +4042,6 @@
                 console.warn('Gagal mengambil CSV Google Sheet:', csvErr);
             }
 
-            if (webAppProducts.length > 0 && csvProducts.length > 0) {
-                const csvBySku = new Map();
-                csvProducts.forEach((cp) => {
-                    if (cp.sku) csvBySku.set(String(cp.sku).trim().toUpperCase(), cp);
-                });
-                return webAppProducts.map((wp) => {
-                    const extra = csvBySku.get(String(wp.sku).trim().toUpperCase());
-                    if (!extra) return wp;
-                    const resolvedSafety = extra.safetyStock > 0 ? extra.safetyStock : (wp.safetyStock ?? extra.safetyStock ?? 0);
-                    return {
-                        ...wp,
-                        average: wp.average || extra.average || 0,
-                        safetyStock: resolvedSafety,
-                        minStock: resolvedSafety,
-                        ospo: wp.ospo || extra.ospo || 0,
-                        ospr: wp.ospr || extra.ospr || 0,
-                        qtyPr: wp.qtyPr || extra.qtyPr || 0
-                    };
-                });
-            }
-
-            if (webAppProducts.length > 0) return webAppProducts;
-            if (csvProducts.length > 0) return csvProducts;
             return [];
         }
 
@@ -4377,7 +4360,7 @@
             if (skuEl) skuEl.textContent = prod.sku || 'SKU';
             if (nameEl) nameEl.textContent = prod.name || '-';
             if (metaEl) metaEl.textContent = `Stok: ${Number(prod.stock) || 0} ${prod.unit || 'PCS'} • Qty PR saat ini: ${currentQtyPr}`;
-            if (qtyInput) qtyInput.value = '1';
+            if (qtyInput) qtyInput.value = currentQtyPr > 0 ? String(currentQtyPr) : '';
 
             if (modal) modal.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
@@ -4389,33 +4372,63 @@
             }, 50);
         }
 
+        function resetPrSubmissionInput() {
+            const qtyInput = document.getElementById('pr-modal-qty');
+            if (qtyInput) {
+                qtyInput.value = '';
+                qtyInput.focus();
+            }
+        }
+
         function closePrSubmissionModal() {
             const modal = document.getElementById('pr-submission-modal');
             if (modal) modal.classList.add('hidden');
         }
 
-        async function pushProposePrToSpreadsheet(prod, totalQtyPr) {
+        async function pushProposePrToSpreadsheet(prod, sheetQtyValue) {
             const webAppUrl = getSharedWebAppUrl();
             if (!webAppUrl || !prod) return { ok: false, error: 'URL Web App belum dikonfigurasi' };
+
+            const cleanSku = String(prod.sku || '').trim().toUpperCase();
+            const isGeneralPrefix = /^(ATK|OTCM|OTGN)/i.test(cleanSku);
+            const isOtme = /^OTME/i.test(cleanSku);
+            const targetSheetName = isGeneralPrefix ? 'General' : (isOtme ? 'Sparepart' : 'General');
+            const targetColumn = isGeneralPrefix ? 'AD' : (isOtme ? 'AB' : 'AD');
+            const cleanName = String(prod.name || '').trim();
+            const isClearing = sheetQtyValue === '' || sheetQtyValue === null || sheetQtyValue === undefined || Number(sheetQtyValue) === 0;
+            const payloadQty = isClearing ? '' : Math.max(0, Math.floor(Number(sheetQtyValue) || 0));
+
             try {
                 const res = await fetch(webAppUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         action: 'updateProposePR',
-                        sku: prod.sku,
-                        code: prod.sku,
-                        productName: prod.name,
-                        qtyPr: totalQtyPr,
-                        qty: totalQtyPr
+                        sku: cleanSku,
+                        code: cleanSku,
+                        itemCode: cleanSku,
+                        productName: cleanName,
+                        itemName: cleanName,
+                        sourceSheetName: targetSheetName,
+                        sheetName: targetSheetName,
+                        sheet: targetSheetName,
+                        targetColumn: targetColumn,
+                        qtyPr: payloadQty,
+                        qty: payloadQty,
+                        clearValue: isClearing
                     })
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const result = await res.json().catch(() => ({}));
                 if (result.success === false || result.ok === false) {
-                    throw new Error(result.error || 'Gagal menulis Propose New PR ke Google Sheet');
+                    throw new Error(result.error || `Gagal menulis Propose New PR ke sheet ${targetSheetName}`);
                 }
-                return { ok: true, row: result.row, column: result.column || 'AB' };
+                return {
+                    ok: true,
+                    row: result.row,
+                    column: result.column || targetColumn,
+                    sheetName: result.sheetName || targetSheetName
+                };
             } catch (err) {
                 console.warn('Gagal mengirim Qty PR ke Google Sheet:', err);
                 return { ok: false, error: err && err.message ? err.message : String(err) };
@@ -4426,20 +4439,24 @@
             event.preventDefault();
             const prodId = document.getElementById('pr-modal-product-id')?.value;
             const qtyInput = document.getElementById('pr-modal-qty');
-            const addedQty = Math.max(1, parseInt(qtyInput ? qtyInput.value : '1', 10) || 1);
+            const rawVal = qtyInput ? String(qtyInput.value).trim() : '';
             const prod = products.find((p) => p.id === prodId);
             if (!prod) return;
 
-            prod.qtyPr = (Number(prod.qtyPr) || 0) + addedQty;
+            const isResetOrEmpty = rawVal === '' || Number(rawVal) <= 0;
+            const nextQtyPr = isResetOrEmpty ? 0 : Math.max(0, Math.floor(Number(rawVal) || 0));
+            const sheetWriteValue = isResetOrEmpty ? '' : nextQtyPr;
+
+            prod.qtyPr = nextQtyPr;
             saveProducts();
             closePrSubmissionModal();
             refreshAllUI();
 
-            const syncRes = await pushProposePrToSpreadsheet(prod, prod.qtyPr);
+            const syncRes = await pushProposePrToSpreadsheet(prod, sheetWriteValue);
             if (syncRes.ok) {
-                showToast(`Qty PR ${prod.sku} (${prod.qtyPr}) tersimpan ke Google Sheet (Kolom ${syncRes.column})`, 'success');
+                showToast('Qty PR telah diupdate', 'success');
             } else {
-                showToast(`Qty PR ${prod.sku} (${prod.qtyPr}) tersimpan lokal, gagal ke Sheet: ${syncRes.error}`, 'error');
+                showToast(`Qty PR ${prod.sku} (${nextQtyPr}) tersimpan lokal, gagal ke Sheet: ${syncRes.error}`, 'error');
             }
         }
 
@@ -5635,6 +5652,7 @@
 
             const cleanStr = String(rawVal ?? '').trim();
             const prevRec = opnameRecords[productId] || {};
+            const currentSystemStock = Number(prod.stock) || 0;
 
             if (cleanStr === '') {
                 delete opnameRecords[productId];
@@ -5652,7 +5670,7 @@
                 sku: prod.sku,
                 name: prod.name,
                 rack: prevRec.rack || prod.rack || '-',
-                systemStock: Number(prod.stock) || 0,
+                systemStock: currentSystemStock,
                 physicalQty,
                 updatedAt: nowStr,
                 updatedBy: actor
@@ -5670,6 +5688,7 @@
                 const systemStock = Number(prod.stock) || 0;
                 const physicalQty = Number(rec.physicalQty) || 0;
                 const diff = physicalQty - systemStock;
+                const soTime = String(rec.updatedAt || '').trim() || getFormattedNow();
                 const res = await fetch(webAppUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -5685,7 +5704,7 @@
                             systemStock,
                             physicalQty,
                             diff,
-                            updatedAt: rec.updatedAt || getFormattedNow(),
+                            updatedAt: soTime,
                             updatedBy: rec.updatedBy || getCurrentOpnameActorName()
                         }
                     })
@@ -5847,6 +5866,9 @@
                 const hasPhys = rec.physicalQty !== undefined && rec.physicalQty !== null && rec.physicalQty !== '';
                 const physVal = hasPhys ? Number(rec.physicalQty) : '';
                 const diff = hasPhys ? (Number(physVal) - sysStock) : null;
+                const soTimeDisplay = hasPhys
+                    ? (formatDisplayDateTime(rec.updatedAt) || getFormattedNow())
+                    : '-';
 
                 let diffBadge = `<span class="text-xs text-slate-400">-</span>`;
                 if (diff !== null) {
@@ -5871,19 +5893,21 @@
                                 <div class="min-w-0 flex-1">
                                     <div class="text-[11px] font-bold text-indigo-600 truncate">${escapeHtml(p.sku)}</div>
                                     <div class="font-bold text-slate-800 text-xs sm:text-sm truncate">${escapeHtml(p.name)}</div>
-                                    <div class="text-[11px] font-semibold text-slate-500 mt-0.5 tabular-nums truncate">Stok Sistem: <span class="font-bold text-slate-700">${sysStock}</span></div>
                                 </div>
                             </div>
                         </td>
                         <td class="py-3 px-4 text-xs font-semibold text-slate-600 whitespace-nowrap">${escapeHtml(rec.rack || p.rack || '-')}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <span class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-slate-800 border border-slate-200/80 tabular-nums">${sysStock}</span>
+                        </td>
                         <td class="py-3 px-4 text-center whitespace-nowrap">
                             <span class="inline-flex items-center justify-center min-w-[5.5rem] px-3 py-1 rounded-xl text-xs sm:text-sm font-extrabold border ${hasPhys ? 'bg-indigo-50 text-indigo-700 border-indigo-200 tabular-nums' : 'bg-slate-50 text-slate-400 border-slate-200/80'}">
                                 ${hasPhys ? escapeHtml(String(physVal)) : 'Tap card'}
                             </span>
                         </td>
                         <td class="py-3 px-4 text-center whitespace-nowrap">${diffBadge}</td>
-                        <td class="py-3 px-4 text-center text-[11px] text-slate-400 tabular-nums whitespace-nowrap">
-                            ${escapeHtml(formatDisplayDateTime(rec.updatedAt) || '-')}
+                        <td class="py-3 px-4 text-center text-[11px] font-semibold text-slate-600 tabular-nums whitespace-nowrap">
+                            ${escapeHtml(soTimeDisplay)}
                         </td>
                     </tr>
                 `;
@@ -5976,10 +6000,13 @@
             const msg = messagesList.find((m) => m.id === msgId);
             if (!msg) return;
             const currentState = getMessageReadStateForCurrentUser(msg);
-            setMessageReadStateForCurrentUser(msg, !currentState);
+            const nextState = !currentState;
+            const readAtStr = nextState ? getFormattedNow() : '';
+            setMessageReadStateForCurrentUser(msg, nextState, readAtStr);
             saveMessagesToStorage();
             updateMessageNotificationsUI(false);
             renderUserMessagesList();
+            pushMessageReadStateToSpreadsheet(msg, currentUser?.Username || '', nextState, readAtStr);
         }
 
         function markMessageAsReadOnRecipientClick(msgId, isSenderMe) {
@@ -5987,10 +6014,92 @@
             const msg = messagesList.find((m) => m.id === msgId);
             if (!msg) return;
             if (!getMessageReadStateForCurrentUser(msg)) {
-                setMessageReadStateForCurrentUser(msg, true);
+                const readAtStr = getFormattedNow();
+                setMessageReadStateForCurrentUser(msg, true, readAtStr);
                 saveMessagesToStorage();
                 updateMessageNotificationsUI(false);
                 renderUserMessagesList();
+                pushMessageReadStateToSpreadsheet(msg, currentUser?.Username || '', true, readAtStr);
+            }
+        }
+
+        function setMessageReadStateForCurrentUser(msg, isRead, readAtStr = '') {
+            const key = String(currentUser?.Username || 'default').trim().toLowerCase();
+            if (!msg.readBy || typeof msg.readBy !== 'object') {
+                msg.readBy = {};
+            }
+            if (!Array.isArray(msg.readByUsers)) {
+                msg.readByUsers = [];
+            }
+            msg.readBy[key] = Boolean(isRead);
+            msg.isRead = Boolean(isRead);
+
+            const cleanUser = String(currentUser?.Username || '').trim();
+            if (cleanUser) {
+                msg.readByUsers = msg.readByUsers.filter((u) => String(u || '').trim().toLowerCase() !== key);
+                if (isRead) {
+                    msg.readByUsers.push(cleanUser);
+                }
+            }
+            if (isRead) {
+                msg.readAt = readAtStr || msg.readAt || getFormattedNow();
+                msg.readStatus = 'read';
+            } else if (msg.readByUsers.length === 0) {
+                msg.readAt = '';
+                msg.readStatus = 'unread';
+            }
+        }
+
+        async function pushMessageToSpreadsheet(msgObj) {
+            const webAppUrl = getSharedWebAppUrl();
+            if (!webAppUrl || !msgObj) return false;
+            try {
+                const res = await fetch(webAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'saveMessage',
+                        sheetId: SHEET_ID,
+                        sheetName: MESSAGE_SHEET_NAME,
+                        message: msgObj
+                    })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const result = await res.json().catch(() => ({}));
+                if (result.success === false) {
+                    throw new Error(result.error || 'Gagal menyimpan pesan ke sheet Pesan');
+                }
+                return true;
+            } catch (err) {
+                console.warn('Gagal menyimpan pesan ke sheet Pesan:', err);
+                showToast('Pesan tersimpan lokal, namun gagal sinkron ke sheet "Pesan"', 'error');
+                return false;
+            }
+        }
+
+        async function pushMessageReadStateToSpreadsheet(msgObj, username, isRead, readAtStr = '') {
+            const webAppUrl = getSharedWebAppUrl();
+            if (!webAppUrl || !msgObj || !msgObj.id) return false;
+            try {
+                const res = await fetch(webAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'updateMessageRead',
+                        sheetId: SHEET_ID,
+                        sheetName: MESSAGE_SHEET_NAME,
+                        messageId: msgObj.id,
+                        username: username,
+                        isRead: Boolean(isRead),
+                        readAt: readAtStr
+                    })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const result = await res.json().catch(() => ({}));
+                return result.success !== false;
+            } catch (err) {
+                console.warn('Gagal memperbarui status baca pesan ke sheet Pesan:', err);
+                return false;
             }
         }
 
@@ -6092,7 +6201,13 @@
             updateMessageNotificationsUI(false);
             renderUserMessagesList();
             switchMessageModalTab('inbox');
-            showToast('Pesan berhasil dikirim', 'success');
+            const synced = await pushMessageToSpreadsheet(newMsg);
+            showToast(
+                synced
+                    ? `Pesan berhasil dikirim & tersimpan ke sheet "${MESSAGE_SHEET_NAME}"`
+                    : 'Pesan berhasil dikirim',
+                'success'
+            );
         }
 
         async function syncMessagesFromSpreadsheet(notify = false) {
@@ -6110,26 +6225,57 @@
                     const mapped = rows.map((r, idx) => {
                         const n = {};
                         Object.keys(r || {}).forEach((k) => { n[normalizeSheetKey(k)] = r[k]; });
+                        const readByRaw = String(n.dibacaoleh ?? n.readby ?? '').trim();
+                        const readByUsers = readByRaw
+                            ? readByRaw.split(/[,;|]+/).map((s) => s.trim()).filter(Boolean)
+                            : [];
+                        const readStatus = String(n.readunread ?? n.statusbaca ?? '').trim().toLowerCase();
+                        const readAt = formatDisplayDateTime(n.waktudibaca ?? n.readat ?? '');
+                        const readMap = {};
+                        readByUsers.forEach((u) => {
+                            readMap[u.toLowerCase()] = true;
+                        });
+                        if (currentUser && readStatus === 'read' && readByUsers.length === 0) {
+                            readMap[String(currentUser.Username || '').trim().toLowerCase()] = true;
+                        }
+
                         return {
-                            id: String(n.id || `MSG-S-${idx + 1}`),
-                            senderUsername: String(n.senderusername ?? n.pengirim ?? 'Admin').trim(),
-                            senderName: String(n.sendername ?? n.namapengirim ?? n.pengirim ?? 'Admin').trim(),
-                            target: String(n.target ?? n.tujuan ?? 'Semua User Aktif').trim(),
-                            recipients: String(n.target ?? n.tujuan ?? '').split(',').map((s) => s.trim()).filter(Boolean),
-                            body: String(n.body ?? n.pesan ?? n.isipesan ?? '').trim(),
-                            createdAt: formatDisplayDateTime(n.createdat ?? n.waktu ?? getFormattedNow()),
-                            readBy: {}
+                            id: String(n.idpesan ?? n.id ?? `MSG-S-${idx + 1}`).trim(),
+                            senderUsername: String(n.usernamepengirim ?? n.senderusername ?? n.pengirim ?? 'Admin').trim(),
+                            senderName: String(n.pengirim ?? n.sendername ?? n.namapengirim ?? 'Admin').trim(),
+                            target: String(n.penerima ?? n.target ?? n.tujuan ?? 'Semua User Aktif').trim(),
+                            recipients: String(n.penerima ?? n.target ?? n.tujuan ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+                            body: String(n.isipesan ?? n.body ?? n.pesan ?? '').trim(),
+                            replyTo: String(n.replyto ?? '').trim(),
+                            createdAt: formatDisplayDateTime(n.waktu ?? n.createdat ?? getFormattedNow()),
+                            readByUsers,
+                            readAt,
+                            readStatus: readStatus || (readByUsers.length > 0 ? 'read' : 'unread'),
+                            readBy: readMap
                         };
                     }).filter((m) => m.body);
 
                     if (mapped.length > 0) {
-                        const existingIds = new Set(messagesList.map((m) => m.id));
+                        const byId = new Map(messagesList.map((m) => [String(m.id), m]));
                         mapped.forEach((m) => {
-                            if (!existingIds.has(m.id)) messagesList.push(m);
+                            const existing = byId.get(String(m.id));
+                            if (!existing) {
+                                byId.set(String(m.id), m);
+                            } else {
+                                byId.set(String(m.id), {
+                                    ...existing,
+                                    ...m,
+                                    readBy: {
+                                        ...(existing.readBy || {}),
+                                        ...(m.readBy || {})
+                                    }
+                                });
+                            }
                         });
+                        messagesList = [...byId.values()];
                         saveMessagesToStorage();
                         updateMessageNotificationsUI(true);
-                        if (notify) showToast('Pesan disinkronkan', 'success');
+                        if (notify) showToast(`Pesan disinkronkan dari sheet "${MESSAGE_SHEET_NAME}"`, 'success');
                         return true;
                     }
                 }
