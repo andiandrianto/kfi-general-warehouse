@@ -119,6 +119,14 @@
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
+    <!-- Floating Transparent Cart Button (Appears when cart has items > 0) -->
+    <button type="button" id="floating-cart-btn" onclick="openCartDrawer()" aria-label="Buka Keranjang" title="Buka Keranjang"
+        class="hidden fixed bottom-5 right-5 z-40 w-14 h-14 rounded-2xl bg-indigo-600/35 hover:bg-indigo-600/75 text-white backdrop-blur-md border border-indigo-300/50 shadow-lg hover:shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer">
+        <i data-lucide="shopping-cart" class="w-6 h-6 drop-shadow-xs"></i>
+        <span id="floating-cart-badge"
+            class="min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-500/90 text-white text-[11px] font-extrabold flex items-center justify-center shadow-sm border border-white/70 tabular-nums -top-1.5 -right-1.5 absolute">0</span>
+    </button>
+
     <!-- ==========================================
          LOGIN SCREEN: GENERAL WAREHOUSE
          ========================================== -->
@@ -1655,7 +1663,8 @@
         const STORAGE_KEY_OPNAME = 'admin_inv_opname_v1';
         const STORAGE_KEY_MESSAGES = 'gw_internal_messages_v1';
 
-        const SHEET_ID = '109tZGlVTUuZBjEelw0sCBzCmuCBoNjCjb-cbTatKlMw';
+        const SHEET_ID = '1mNG5G2G62bNUPCu18w8vle-tSiQ83hxtk05JP1UCUA0';
+        const OPNAME_SHEET_ID = '1mNG5G2G62bNUPCu18w8vle-tSiQ83hxtk05JP1UCUA0';
         const SHEET_NAME = 'Inventory';
         const REQUESTS_SHEET_NAME = 'Permintaan';
         const OPNAME_SHEET_NAME = 'Stok Opname';
@@ -2837,6 +2846,7 @@
         function showLoginScreen() {
             const loginEl = document.getElementById('login-screen');
             const appEl = document.getElementById('app-shell');
+            const floatingBtn = document.getElementById('floating-cart-btn');
 
             const userInput = document.getElementById('login-username');
             const passInput = document.getElementById('login-password');
@@ -2850,6 +2860,7 @@
                 eyeIcon.setAttribute('data-lucide', 'eye');
             }
 
+            if (floatingBtn) floatingBtn.classList.add('hidden');
             if (loginEl) loginEl.classList.remove('hidden');
             if (appEl) appEl.classList.add('hidden');
             setLoginLoadingState(false);
@@ -3246,6 +3257,23 @@
                 'Apakah Anda yakin ingin keluar dari sesi Admin Panel?',
                 () => {
                     currentUser = null;
+                    cartItems = [];
+                    try {
+                        Object.keys(localStorage).forEach((key) => {
+                            if (key.toLowerCase().includes('cart') || key.toLowerCase().includes('keranjang')) {
+                                localStorage.removeItem(key);
+                            }
+                        });
+                        Object.keys(sessionStorage).forEach((key) => {
+                            if (key.toLowerCase().includes('cart') || key.toLowerCase().includes('keranjang')) {
+                                sessionStorage.removeItem(key);
+                            }
+                        });
+                    } catch (e) {
+                        console.error(e);
+                    }
+                    renderCartItems();
+                    updateCartBadge();
                     sessionStorage.removeItem(STORAGE_KEY_SESSION);
 
                     document.querySelectorAll('input[type="text"], input[type="password"], input[type="email"], textarea').forEach((el) => {
@@ -3682,6 +3710,41 @@
             return Number.isFinite(parsed) ? parsed : fallback;
         }
 
+        function resolveProductImageUrl(rawUrl, fallbackText = 'ITEM') {
+            const clean = String(rawUrl || '').trim();
+            if (!clean) {
+                return createSvgPlaceholder('#eff6ff', '#2563eb', fallbackText);
+            }
+            if (clean.startsWith('data:image/')) {
+                return clean;
+            }
+
+            const driveIdMatch =
+                clean.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+                clean.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/) ||
+                clean.match(/drive\.google\.com\/uc\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/) ||
+                clean.match(/drive\.google\.com\/thumbnail\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/);
+
+            if (driveIdMatch && driveIdMatch[1]) {
+                return `https://drive.google.com/thumbnail?id=${driveIdMatch[1]}&sz=w1000`;
+            }
+
+            return clean;
+        }
+
+        function handleProductImgError(imgEl, skuLabel) {
+            if (!imgEl) return;
+            const src = String(imgEl.getAttribute('src') || '');
+            const driveMatch = src.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            if (driveMatch && driveMatch[1] && !imgEl.dataset.triedLh3) {
+                imgEl.dataset.triedLh3 = '1';
+                imgEl.src = `https://lh3.googleusercontent.com/d/${driveMatch[1]}=w1000`;
+                return;
+            }
+            imgEl.onerror = null;
+            imgEl.src = createSvgPlaceholder('#eff6ff', '#2563eb', skuLabel || 'ITEM');
+        }
+
         function mapSheetRowToProduct(rawObj, index) {
             const normalized = {};
             const rawValues = Object.values(rawObj || {});
@@ -3812,18 +3875,17 @@
                 'No Description'
             ).trim() || 'No Description';
 
+            // Kolom I (index 8) bernama "image" sesuai pemetaan sheet Inventory
             const rawImage = String(
                 normalized.image ??
                 normalized.gambar ??
                 normalized.foto ??
                 normalized.fotoproduk ??
-                normalized.picture ??
                 (rawValues.length > 8 ? rawValues[8] : '') ??
-                (rawValues.length > 7 ? rawValues[7] : '') ??
                 ''
             ).trim();
 
-            const image = rawImage || createSvgPlaceholder('#eff6ff', '#2563eb', sku || name.slice(0, 8));
+            const image = resolveProductImageUrl(rawImage, sku || name.slice(0, 8));
             const id = String(normalized.id || sku || `sheet_p_${index + 1}`).trim();
 
             return {
@@ -4001,7 +4063,7 @@
             if (webAppUrl) {
                 try {
                     const sep = webAppUrl.includes('?') ? '&' : '?';
-                    const res = await fetch(`${webAppUrl}${sep}action=getInventory&sheet=${encodeURIComponent(SHEET_NAME)}&_=${Date.now()}`, {
+                    const res = await fetch(`${webAppUrl}${sep}action=getInventory&sheet=${encodeURIComponent(SHEET_NAME)}&sheetId=${encodeURIComponent(SHEET_ID)}&_=${Date.now()}`, {
                         cache: 'no-store'
                     });
                     if (res.ok) {
@@ -4251,14 +4313,14 @@
                         ? 'bg-amber-100 text-amber-800 border-amber-200'
                         : 'bg-emerald-100 text-emerald-700 border-emerald-200';
 
-                const imgSrc = p.image || createSvgPlaceholder('#eff6ff', '#2563eb', p.sku);
+                const imgSrc = resolveProductImageUrl(p.image, p.sku);
 
                 return `
                     <div class="${cardSurfaceClass} border rounded-2xl p-4 shadow-2xs hover:shadow-sm transition flex ${catalogViewMode === 'grid' ? 'flex-col justify-between gap-4' : 'flex-col sm:flex-row sm:items-center justify-between gap-4'}">
                         <div class="flex items-start sm:items-center gap-3.5 min-w-0">
                             <button type="button" onclick="openZoomForProduct('${escapeAttr(p.id)}')" title="Klik untuk memperbesar gambar"
                                 class="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center overflow-hidden shrink-0 hover:ring-2 hover:ring-indigo-400 transition cursor-zoom-in">
-                                <img src="${escapeAttr(imgSrc)}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-contain">
+                                <img src="${escapeAttr(imgSrc)}" alt="${escapeHtml(p.name)}" referrerpolicy="no-referrer" loading="lazy" onerror="handleProductImgError(this, '${escapeAttr(p.sku)}')" class="w-full h-full object-contain">
                             </button>
 
                             <div class="min-w-0 space-y-1">
@@ -4338,9 +4400,21 @@
         }
 
         function updateCartBadge() {
+            const isLoggedIn = Boolean(currentUser);
+            const count = (isLoggedIn && Array.isArray(cartItems)) ? cartItems.length : 0;
             const badge = document.getElementById('cart-badge-count');
             if (badge) {
-                badge.textContent = String(cartItems.length);
+                badge.textContent = String(count);
+            }
+
+            const floatingBtn = document.getElementById('floating-cart-btn');
+            const floatingBadge = document.getElementById('floating-cart-badge');
+            if (floatingBtn && floatingBadge) {
+                floatingBadge.textContent = String(count);
+                floatingBtn.classList.toggle('hidden', !isLoggedIn || count <= 0);
+                if (isLoggedIn && count > 0 && window.lucide) {
+                    lucide.createIcons();
+                }
             }
         }
 
@@ -4526,11 +4600,8 @@
             const notifEl = document.getElementById('cart-modal-notification');
             if (notifEl) notifEl.classList.add('hidden');
 
-            const noteParts = [`PIC: ${picName}`];
-            if (machineName) noteParts.push(`Mesin: ${machineName}`);
-            if (usageType) noteParts.push(`Jenis: ${usageType}`);
-            if (usageNotes) noteParts.push(usageNotes);
-            const combinedNotes = noteParts.join(' • ');
+            // Kolom J (Keterangan) hanya menyimpan isi murni textbox Keterangan Pemakaian
+            const cleanNotes = usageNotes;
 
             const nowStr = getFormattedNow();
             const currentActor = getCurrentOpnameActorName();
@@ -4549,7 +4620,7 @@
                     productName: item.name,
                     qty: qty,
                     approvedQty: qty,
-                    notes: combinedNotes,
+                    notes: cleanNotes,
                     status: 'Pending'
                 };
                 requests.unshift(newReq);
@@ -4731,12 +4802,12 @@
                                 const matchedProd = r.productId
                                     ? products.find((p) => p.id === r.productId)
                                     : products.find((p) => String(p.name || '').trim().toLowerCase() === String(r.productName || '').trim().toLowerCase());
-                                const thumbSrc = matchedProd?.image || createSvgPlaceholder('#eff6ff', '#2563eb', matchedProd?.sku || 'REQ');
+                                const thumbSrc = resolveProductImageUrl(matchedProd?.image, matchedProd?.sku || 'REQ');
                                 return `
                                     <div class="flex items-center gap-3">
                                         <button type="button" onclick="openZoomForProduct('${escapeAttr(matchedProd ? matchedProd.id : '')}', '${escapeAttr(thumbSrc)}', '${escapeAttr(r.productName)}')" title="Klik untuk memperbesar gambar"
                                             class="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center overflow-hidden shrink-0 hover:ring-2 hover:ring-indigo-400 cursor-zoom-in transition">
-                                            <img src="${escapeAttr(thumbSrc)}" alt="${escapeHtml(r.productName)}" loading="lazy" class="w-full h-full object-contain">
+                                            <img src="${escapeAttr(thumbSrc)}" alt="${escapeHtml(r.productName)}" referrerpolicy="no-referrer" loading="lazy" onerror="handleProductImgError(this, '${escapeAttr(matchedProd?.sku || 'REQ')}')" class="w-full h-full object-contain">
                                         </button>
                                         <div class="min-w-0">
                                             <div class="font-bold text-slate-800">${escapeHtml(r.productName)}</div>
@@ -5193,7 +5264,9 @@
 
             if (headerSkuEl) headerSkuEl.textContent = prod.sku || 'SKU';
             if (imgEl) {
-                imgEl.src = prod.image || createSvgPlaceholder('#eff6ff', '#2563eb', prod.sku);
+                imgEl.referrerPolicy = 'no-referrer';
+                imgEl.onerror = () => handleProductImgError(imgEl, prod.sku);
+                imgEl.src = resolveProductImageUrl(prod.image, prod.sku);
                 imgEl.alt = prod.name || 'Produk';
             }
             if (skuEl) skuEl.textContent = prod.sku || '-';
@@ -5229,8 +5302,9 @@
 
         function openSingleZoomImage() {
             const prod = products.find((p) => p.id === currentLightboxProductId);
-            const imgSrc = document.getElementById('detail-img')?.src || prod?.image || '';
-            if (!imgSrc) return;
+            const rawImgSrc = document.getElementById('detail-img')?.src || prod?.image || '';
+            if (!rawImgSrc) return;
+            const imgSrc = resolveProductImageUrl(rawImgSrc, prod?.sku || 'SKU');
 
             const zoomModal = document.getElementById('single-image-zoom-modal');
             const zoomSku = document.getElementById('zoom-image-sku');
@@ -5239,7 +5313,32 @@
 
             if (zoomSku) zoomSku.textContent = prod?.sku || 'SKU';
             if (zoomTitle) zoomTitle.textContent = prod?.name || 'Gambar Produk';
-            if (zoomImg) zoomImg.src = imgSrc;
+            if (zoomImg) {
+                zoomImg.referrerPolicy = 'no-referrer';
+                zoomImg.onerror = () => handleProductImgError(zoomImg, prod?.sku || 'SKU');
+                zoomImg.src = imgSrc;
+            }
+            if (zoomModal) zoomModal.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openZoomForProduct(productId, fallbackSrc = '', fallbackTitle = '') {
+            const prod = productId ? products.find((p) => p.id === productId) : null;
+            const imgSrc = resolveProductImageUrl(prod?.image || fallbackSrc, prod?.sku || 'IMG');
+            if (!imgSrc) return;
+
+            const zoomModal = document.getElementById('single-image-zoom-modal');
+            const zoomSku = document.getElementById('zoom-image-sku');
+            const zoomTitle = document.getElementById('zoom-image-title');
+            const zoomImg = document.getElementById('zoom-image-el');
+
+            if (zoomSku) zoomSku.textContent = prod?.sku || 'GAMBAR';
+            if (zoomTitle) zoomTitle.textContent = prod?.name || fallbackTitle || 'Gambar Produk';
+            if (zoomImg) {
+                zoomImg.referrerPolicy = 'no-referrer';
+                zoomImg.onerror = () => handleProductImgError(zoomImg, prod?.sku || 'IMG');
+                zoomImg.src = imgSrc;
+            }
             if (zoomModal) zoomModal.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
@@ -5609,7 +5708,9 @@
 
             if (idInput) idInput.value = prod.id;
             if (imgEl) {
-                imgEl.src = prod.image || createSvgPlaceholder('#eff6ff', '#2563eb', prod.sku);
+                imgEl.referrerPolicy = 'no-referrer';
+                imgEl.onerror = () => handleProductImgError(imgEl, prod.sku);
+                imgEl.src = resolveProductImageUrl(prod.image, prod.sku);
                 imgEl.alt = prod.name || 'Produk Opname';
             }
             if (skuEl) skuEl.textContent = prod.sku || 'SKU';
@@ -5638,11 +5739,11 @@
             const qtyInput = document.getElementById('opname-modal-qty');
             if (!prodId || !qtyInput) return;
 
+            const prod = products.find((p) => p.id === prodId);
             updateOpnamePhysicalQty(prodId, qtyInput.value);
             closeOpnameQtyModal();
-            const prod = products.find((p) => p.id === prodId);
             if (prod) {
-                showToast(`Qty Fisik ${prod.sku} berhasil diperbarui`, 'success');
+                showToast(`Menyimpan Qty Fisik ${prod.sku} ke sheet "${OPNAME_SHEET_NAME}"...`, 'success');
             }
         }
 
@@ -5678,7 +5779,13 @@
 
             saveOpnameToStorage();
             renderOpnameTable();
-            pushOpnameRecordToSpreadsheet(prod, opnameRecords[productId]);
+            pushOpnameRecordToSpreadsheet(prod, opnameRecords[productId]).then((ok) => {
+                if (ok) {
+                    showToast(`Qty Fisik ${prod.sku} tersimpan di sheet "${OPNAME_SHEET_NAME}"`, 'success');
+                } else {
+                    showToast('Tersimpan lokal, namun gagal masuk ke Google Sheet. Pastikan Code.gs sudah di-deploy New Version.', 'error');
+                }
+            });
         }
 
         async function pushOpnameRecordToSpreadsheet(prod, rec) {
@@ -5694,7 +5801,7 @@
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         action: 'saveOpname',
-                        sheetId: SHEET_ID,
+                        sheetId: OPNAME_SHEET_ID,
                         sheetName: OPNAME_SHEET_NAME,
                         opname: {
                             productId: prod.id,
@@ -5711,7 +5818,10 @@
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const result = await res.json().catch(() => ({}));
-                return result.success !== false;
+                if (result.success === false) {
+                    throw new Error(result.error || 'Gagal menyimpan stok opname');
+                }
+                return true;
             } catch (err) {
                 console.warn('Gagal menyinkronkan stok opname ke Google Sheet:', err);
                 return false;
@@ -5719,110 +5829,109 @@
         }
 
         async function syncOpnameFromSpreadsheet(notify = true) {
-            const webAppUrl = getSharedWebAppUrl();
-            if (!webAppUrl) {
-                if (notify) renderOpnameTable();
-                return false;
-            }
-            try {
-                const sep = webAppUrl.includes('?') ? '&' : '?';
-                const res = await fetch(`${webAppUrl}${sep}action=getOpname&sheet=${encodeURIComponent(OPNAME_SHEET_NAME)}&_=${Date.now()}`, {
-                    cache: 'no-store'
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const payload = await res.json();
-                const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
-                if (Array.isArray(rows) && rows.length > 0) {
-                    const bySku = new Map(products.map((p) => [String(p.sku || '').trim().toUpperCase(), p]));
-                    rows.forEach((r) => {
-                        const normalized = {};
-                        Object.keys(r || {}).forEach((k) => {
-                            normalized[normalizeSheetKey(k)] = r[k];
-                        });
-                        const sku = String(normalized.sku ?? normalized.kodebarang ?? '').trim().toUpperCase();
-                        const prod = bySku.get(sku);
-                        if (!prod) return;
+            const applyOpnameRows = (rows) => {
+                const bySku = new Map(products.map((p) => [String(p.sku || '').trim().toUpperCase(), p]));
+                const freshRecords = {};
+                let matchedCount = 0;
 
-                        const rawPhys = normalized.stokfisik ?? normalized.physicalqty ?? normalized.fisik ?? '';
-                        if (rawPhys === '' || rawPhys === null || rawPhys === undefined) return;
-
-                        opnameRecords[prod.id] = {
-                            ...(opnameRecords[prod.id] || {}),
-                            sku: prod.sku,
-                            name: prod.name,
-                            rack: String(normalized.rak ?? normalized.rack ?? prod.rack ?? '-').trim() || '-',
-                            systemStock: Number(prod.stock) || 0,
-                            physicalQty: Math.max(0, Number(rawPhys) || 0),
-                            updatedAt: formatDisplayDateTime(normalized.waktuso ?? normalized.updatedat ?? getFormattedNow()),
-                            updatedBy: String(normalized.updatedby ?? normalized.pic ?? getCurrentOpnameActorName()).trim()
-                        };
+                (Array.isArray(rows) ? rows : []).forEach((r) => {
+                    const normalized = {};
+                    Object.keys(r || {}).forEach((k) => {
+                        normalized[normalizeSheetKey(k)] = r[k];
                     });
-                    saveOpnameToStorage();
-                    renderOpnameTable();
-                    if (notify) {
-                        showToast(`Data Stok Opname disinkronkan dari sheet "${OPNAME_SHEET_NAME}"`, 'success');
+                    const sku = String(normalized.sku ?? normalized.kodebarang ?? '').trim().toUpperCase();
+                    const prod = bySku.get(sku);
+                    if (!prod) return;
+
+                    let rawPhys = normalized.stokfisik ?? normalized.physicalqty ?? normalized.fisik ?? '';
+                    let rawTime = normalized.waktuso ?? normalized.updatedat ?? '';
+                    let rawPic = normalized.pic ?? normalized.updatedby ?? normalized.update ?? '';
+
+                    // Penyesuaian jika baris lama di sheet bergeser 1 kolom karena kolom Satuan
+                    if (isNaN(Number(normalized.stoksistem)) && normalized.stoksistem !== '' && normalized.stoksistem !== undefined) {
+                        rawPhys = normalized.selisih ?? rawPhys;
+                        rawTime = Object.values(r || {})[8] || rawTime;
+                        rawPic = normalized.update ?? rawPic;
                     }
-                    return true;
-                }
-                if (notify) renderOpnameTable();
-                return false;
-            } catch (err) {
-                console.warn('Gagal menyinkronkan sheet Stok Opname:', err);
-                if (notify) renderOpnameTable();
-                return false;
-            }
-        }
 
-        function openResetOpnameConfirmModal() {
-            openConfirmModal(
-                'Reset Qty Fisik Stok Opname',
-                'Hapus seluruh catatan Qty Fisik Stok Opname yang tersimpan?',
-                () => {
-                    opnameRecords = {};
-                    saveOpnameToStorage();
-                    closeConfirmModal();
-                    renderOpnameTable();
-                    showToast('Seluruh Qty Fisik Stok Opname telah direset', 'success');
-                }
-            );
-        }
+                    if (rawPhys === '' || rawPhys === null || rawPhys === undefined || isNaN(Number(rawPhys))) return;
 
-        function exportOpnameToCSV() {
-            if (!Array.isArray(products) || products.length === 0) {
-                showToast('Tidak ada data stok opname untuk diekspor', 'error');
-                return;
+                    const parsedPhys = Math.max(0, Number(rawPhys) || 0);
+                    const existingLocal = opnameRecords[prod.id];
+                    const hasExactLocalMatch = existingLocal &&
+                        existingLocal.physicalQty !== undefined &&
+                        existingLocal.physicalQty !== null &&
+                        existingLocal.physicalQty !== '' &&
+                        Number(existingLocal.physicalQty) === parsedPhys;
+
+                    freshRecords[prod.id] = {
+                        sku: prod.sku,
+                        name: prod.name,
+                        rack: String(normalized.rak ?? normalized.rack ?? prod.rack ?? '-').trim() || '-',
+                        systemStock: Number(prod.stock) || 0,
+                        physicalQty: parsedPhys,
+                        updatedAt: formatDisplayDateTime(rawTime || (hasExactLocalMatch ? existingLocal.updatedAt : '') || getFormattedNow()),
+                        updatedBy: String(rawPic || (hasExactLocalMatch ? existingLocal.updatedBy : '') || getCurrentOpnameActorName()).trim()
+                    };
+                    matchedCount++;
+                });
+
+                opnameRecords = freshRecords;
+                saveOpnameToStorage();
+                renderOpnameTable();
+                return matchedCount;
+            };
+
+            const webAppUrl = getSharedWebAppUrl();
+            if (webAppUrl) {
+                try {
+                    const sep = webAppUrl.includes('?') ? '&' : '?';
+                    const res = await fetch(`${webAppUrl}${sep}action=getOpname&sheet=${encodeURIComponent(OPNAME_SHEET_NAME)}&sheetId=${encodeURIComponent(OPNAME_SHEET_ID)}&_=${Date.now()}`, {
+                        cache: 'no-store'
+                    });
+                    if (res.ok) {
+                        const payload = await res.json();
+                        if (payload && payload.success === true && Array.isArray(payload.data)) {
+                            const count = applyOpnameRows(payload.data);
+                            if (notify) showToast(`Stok Opname diselaraskan dengan Google Sheet (${count} item)`, 'success');
+                            return true;
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Gagal menyinkronkan sheet Stok Opname via Web App:', err);
+                }
             }
-            const headers = ['SKU', 'Nama Barang', 'Rak', 'Stok Sistem', 'Stok Fisik', 'Selisih', 'Waktu SO', 'PIC'];
-            const rows = products.map((p) => {
-                const rec = opnameRecords[p.id];
-                const sysStock = Number(p.stock) || 0;
-                const hasPhys = rec && rec.physicalQty !== undefined && rec.physicalQty !== null && rec.physicalQty !== '';
-                const physVal = hasPhys ? Number(rec.physicalQty) : '';
-                const diffVal = hasPhys ? (physVal - sysStock) : '';
-                return [
-                    p.sku || '',
-                    p.name || '',
-                    rec?.rack || p.rack || '-',
-                    sysStock,
-                    physVal,
-                    diffVal,
-                    rec?.updatedAt || '',
-                    rec?.updatedBy || ''
-                ];
-            });
-            const csvContent = [headers, ...rows]
-                .map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
-                .join('\n');
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `stok_opname_${new Date().toISOString().slice(0, 10)}.csv`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('Laporan Stok Opname berhasil diekspor ke CSV', 'success');
+
+            try {
+                const csvUrl = `https://docs.google.com/spreadsheets/d/${OPNAME_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(OPNAME_SHEET_NAME)}&_=${Date.now()}`;
+                const csvRes = await fetch(csvUrl, { cache: 'no-store' });
+                if (csvRes.ok) {
+                    const csvText = await csvRes.text();
+                    const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+                    if (lines.length >= 1) {
+                        const headers = parseCsvLine(lines[0]).map((h) => h.trim());
+                        const csvRows = lines.slice(1).map((line) => {
+                            const vals = parseCsvLine(line);
+                            const obj = {};
+                            headers.forEach((h, i) => {
+                                obj[h || `col_${i}`] = vals[i] ?? '';
+                            });
+                            return obj;
+                        });
+                        const count = applyOpnameRows(csvRows);
+                        if (notify) showToast(`Stok Opname diselaraskan dengan Google Sheet (${count} item)`, 'success');
+                        return true;
+                    }
+                }
+            } catch (csvErr) {
+                console.warn('Gagal mengambil CSV Stok Opname:', csvErr);
+            }
+
+            if (notify) {
+                renderOpnameTable();
+                showToast(`Tidak dapat membaca sheet "${OPNAME_SHEET_NAME}"`, 'error');
+            }
+            return false;
         }
 
         function renderOpnameTable() {
@@ -5846,7 +5955,7 @@
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-sm text-slate-400">Tidak ada produk yang cocok dengan pencarian opname</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-sm text-slate-400">Tidak ada produk yang sesuai</td></tr>`;
                 if (paginationBar) paginationBar.classList.add('hidden');
                 return;
             }
@@ -5864,51 +5973,47 @@
                 const rec = opnameRecords[p.id] || {};
                 const sysStock = Number(p.stock) || 0;
                 const hasPhys = rec.physicalQty !== undefined && rec.physicalQty !== null && rec.physicalQty !== '';
-                const physVal = hasPhys ? Number(rec.physicalQty) : '';
-                const diff = hasPhys ? (Number(physVal) - sysStock) : null;
-                const soTimeDisplay = hasPhys
-                    ? (formatDisplayDateTime(rec.updatedAt) || getFormattedNow())
-                    : '-';
+                const physQty = hasPhys ? Number(rec.physicalQty) : null;
+                const diff = hasPhys ? (physQty - sysStock) : null;
+                const rackLabel = rec.rack || p.rack || '-';
+                const timeLabel = hasPhys && rec.updatedAt ? formatDisplayDateTime(rec.updatedAt) : '-';
+                const imgSrc = resolveProductImageUrl(p.image, p.sku);
 
-                let diffBadge = `<span class="text-xs text-slate-400">-</span>`;
+                let diffBadge = `<span class="text-slate-400 font-semibold">-</span>`;
                 if (diff !== null) {
                     if (diff === 0) {
-                        diffBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 tabular-nums">0 (Match)</span>`;
+                        diffBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700 tabular-nums">0</span>`;
                     } else if (diff > 0) {
-                        diffBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 tabular-nums">+${diff}</span>`;
+                        diffBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-sky-700 tabular-nums">+${diff}</span>`;
                     } else {
-                        diffBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 tabular-nums">${diff}</span>`;
+                        diffBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700 tabular-nums">${diff}</span>`;
                     }
                 }
 
                 return `
-                    <tr onclick="openOpnameQtyModal('${escapeAttr(p.id)}')" title="Klik untuk input Qty Fisik"
-                        class="hover:bg-indigo-50/40 transition cursor-pointer">
-                        <td class="py-3 px-4 max-w-xs sm:max-w-sm">
+                    <tr onclick="openOpnameQtyModal('${escapeAttr(p.id)}')" class="hover:bg-indigo-50/40 transition cursor-pointer">
+                        <td class="py-3.5 px-4 max-w-xs sm:max-w-sm">
                             <div class="flex items-center gap-3 min-w-0">
-                                <button type="button" onclick="event.stopPropagation(); openZoomForProduct('${escapeAttr(p.id)}')" title="Klik untuk memperbesar gambar"
-                                    class="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center overflow-hidden shrink-0 hover:ring-2 hover:ring-indigo-400 transition cursor-zoom-in">
-                                    <img src="${escapeAttr(p.image || createSvgPlaceholder('#eff6ff', '#2563eb', p.sku))}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-contain">
-                                </button>
-                                <div class="min-w-0 flex-1">
-                                    <div class="text-[11px] font-bold text-indigo-600 truncate">${escapeHtml(p.sku)}</div>
-                                    <div class="font-bold text-slate-800 text-xs sm:text-sm truncate">${escapeHtml(p.name)}</div>
+                                <img src="${escapeAttr(imgSrc)}" alt="${escapeHtml(p.name)}" referrerpolicy="no-referrer" loading="lazy" onerror="handleProductImgError(this, '${escapeAttr(p.sku)}')"
+                                    class="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/80 object-contain shrink-0">
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-extrabold text-indigo-600">${escapeHtml(p.sku)}</div>
+                                    <div class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(p.name)}</div>
                                 </div>
                             </div>
                         </td>
-                        <td class="py-3 px-4 text-xs font-semibold text-slate-600 whitespace-nowrap">${escapeHtml(rec.rack || p.rack || '-')}</td>
-                        <td class="py-3 px-4 text-center whitespace-nowrap">
-                            <span class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-slate-800 border border-slate-200/80 tabular-nums">${sysStock}</span>
+                        <td class="py-3.5 px-4 text-xs font-semibold text-slate-600 whitespace-nowrap">${escapeHtml(rackLabel)}</td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                            <span class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-800 border border-slate-200 tabular-nums">${sysStock}</span>
                         </td>
-                        <td class="py-3 px-4 text-center whitespace-nowrap">
-                            <span class="inline-flex items-center justify-center min-w-[5.5rem] px-3 py-1 rounded-xl text-xs sm:text-sm font-extrabold border ${hasPhys ? 'bg-indigo-50 text-indigo-700 border-indigo-200 tabular-nums' : 'bg-slate-50 text-slate-400 border-slate-200/80'}">
-                                ${hasPhys ? escapeHtml(String(physVal)) : 'Tap card'}
-                            </span>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                            ${hasPhys
+                                ? `<span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full text-xs font-extrabold bg-indigo-600 text-white shadow-2xs tabular-nums">${physQty}</span>`
+                                : `<span class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Tap card</span>`
+                            }
                         </td>
-                        <td class="py-3 px-4 text-center whitespace-nowrap">${diffBadge}</td>
-                        <td class="py-3 px-4 text-center text-[11px] font-semibold text-slate-600 tabular-nums whitespace-nowrap">
-                            ${escapeHtml(soTimeDisplay)}
-                        </td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">${diffBadge}</td>
+                        <td class="py-3.5 px-4 text-center text-xs text-slate-500 tabular-nums whitespace-nowrap">${escapeHtml(timeLabel)}</td>
                     </tr>
                 `;
             }).join('');
@@ -5936,15 +6041,84 @@
             }
         }
 
-        function closeConfirmModal() {
-            const modal = document.getElementById('confirm-modal');
-            if (modal) modal.classList.add('hidden');
-            pendingConfirmCallback = null;
+        function exportOpnameToCSV() {
+            const headers = ['SKU', 'Nama Barang', 'Rak', 'Stok Sistem', 'Stok Fisik', 'Selisih', 'Waktu SO', 'PIC'];
+            const rows = products.map((p) => {
+                const rec = opnameRecords[p.id] || {};
+                const sysStock = Number(p.stock) || 0;
+                const hasPhys = rec.physicalQty !== undefined && rec.physicalQty !== null && rec.physicalQty !== '';
+                const physQty = hasPhys ? Number(rec.physicalQty) : '';
+                const diff = hasPhys ? (physQty - sysStock) : '';
+                return [
+                    p.sku || '',
+                    p.name || '',
+                    rec.rack || p.rack || '-',
+                    sysStock,
+                    physQty,
+                    diff,
+                    hasPhys ? (rec.updatedAt || '') : '',
+                    hasPhys ? (rec.updatedBy || '') : ''
+                ];
+            });
+            const csvContent = [headers, ...rows]
+                .map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
+                .join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `stok_opname_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Data Stok Opname berhasil diekspor ke CSV', 'success');
         }
 
-        let pendingConfirmCallback = null;
+        function openResetOpnameConfirmModal() {
+            openConfirmModal(
+                'Reset Qty Fisik Stok Opname',
+                'Kosongkan semua hasil input Stok Fisik di halaman ini dan di sheet "Stok Opname"?',
+                async () => {
+                    opnameRecords = {};
+                    saveOpnameToStorage();
+                    closeConfirmModal();
+                    renderOpnameTable();
 
-        function openConfirmModal(title, message, onConfirm) {
+                    const webAppUrl = getSharedWebAppUrl();
+                    let clearedOnSheet = false;
+                    if (webAppUrl) {
+                        try {
+                            const res = await fetch(webAppUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                                body: JSON.stringify({
+                                    action: 'clearOpname',
+                                    sheetId: OPNAME_SHEET_ID,
+                                    sheetName: OPNAME_SHEET_NAME
+                                })
+                            });
+                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                            const result = await res.json().catch(() => ({}));
+                            if (result.success === false) {
+                                throw new Error(result.error || 'Gagal menghapus data di sheet Stok Opname');
+                            }
+                            clearedOnSheet = true;
+                        } catch (e) {
+                            console.warn('Gagal menghapus data sheet Stok Opname:', e);
+                        }
+                    }
+
+                    if (clearedOnSheet) {
+                        showToast('Semua Qty Fisik direset & data sheet "Stok Opname" telah dihapus', 'success');
+                    } else {
+                        showToast('Qty Fisik direset lokal, namun gagal menghapus data di sheet "Stok Opname" (deploy ulang Code.gs)', 'error');
+                    }
+                }
+            );
+        }
+
+        function openConfirmModal(title, message, onConfirmCallback) {
             const modal = document.getElementById('confirm-modal');
             const titleEl = document.getElementById('confirm-title');
             const msgEl = document.getElementById('confirm-message');
@@ -5952,24 +6126,27 @@
 
             if (titleEl) titleEl.textContent = title || 'Konfirmasi';
             if (msgEl) msgEl.textContent = message || '';
-            pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
-
             if (actionBtn) {
-                actionBtn.onclick = async () => {
-                    const cb = pendingConfirmCallback;
-                    closeConfirmModal();
-                    if (cb) await cb();
+                actionBtn.onclick = () => {
+                    if (typeof onConfirmCallback === 'function') {
+                        onConfirmCallback();
+                    }
                 };
             }
-
             if (modal) modal.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
 
-        function openMessageModal(initialTab = 'compose') {
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function openMessageModal() {
             const modal = document.getElementById('message-modal');
             renderActiveUsersChecklist();
-            switchMessageModalTab(initialTab);
+            renderUserMessagesList();
+            switchMessageModalTab('compose');
             if (modal) modal.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
@@ -5981,214 +6158,86 @@
 
         function setMessageDirectionFilter(dir) {
             messageDirectionFilter = dir === 'OUTBOX' ? 'OUTBOX' : 'INBOX';
-            const inboxBtn = document.getElementById('msg-dir-inbox');
-            const outboxBtn = document.getElementById('msg-dir-outbox');
-            if (inboxBtn) {
-                inboxBtn.className = messageDirectionFilter === 'INBOX'
-                    ? 'px-3 py-1 rounded-lg bg-white text-indigo-600 shadow-2xs cursor-pointer'
-                    : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
-            }
-            if (outboxBtn) {
-                outboxBtn.className = messageDirectionFilter === 'OUTBOX'
-                    ? 'px-3 py-1 rounded-lg bg-white text-indigo-600 shadow-2xs cursor-pointer'
-                    : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
-            }
-            renderUserMessagesList();
-        }
-
-        function toggleMessageReadStatus(msgId) {
-            const msg = messagesList.find((m) => m.id === msgId);
-            if (!msg) return;
-            const currentState = getMessageReadStateForCurrentUser(msg);
-            const nextState = !currentState;
-            const readAtStr = nextState ? getFormattedNow() : '';
-            setMessageReadStateForCurrentUser(msg, nextState, readAtStr);
-            saveMessagesToStorage();
-            updateMessageNotificationsUI(false);
-            renderUserMessagesList();
-            pushMessageReadStateToSpreadsheet(msg, currentUser?.Username || '', nextState, readAtStr);
-        }
-
-        function markMessageAsReadOnRecipientClick(msgId, isSenderMe) {
-            if (isSenderMe || !msgId) return;
-            const msg = messagesList.find((m) => m.id === msgId);
-            if (!msg) return;
-            if (!getMessageReadStateForCurrentUser(msg)) {
-                const readAtStr = getFormattedNow();
-                setMessageReadStateForCurrentUser(msg, true, readAtStr);
-                saveMessagesToStorage();
-                updateMessageNotificationsUI(false);
-                renderUserMessagesList();
-                pushMessageReadStateToSpreadsheet(msg, currentUser?.Username || '', true, readAtStr);
-            }
-        }
-
-        function setMessageReadStateForCurrentUser(msg, isRead, readAtStr = '') {
-            const key = String(currentUser?.Username || 'default').trim().toLowerCase();
-            if (!msg.readBy || typeof msg.readBy !== 'object') {
-                msg.readBy = {};
-            }
-            if (!Array.isArray(msg.readByUsers)) {
-                msg.readByUsers = [];
-            }
-            msg.readBy[key] = Boolean(isRead);
-            msg.isRead = Boolean(isRead);
-
-            const cleanUser = String(currentUser?.Username || '').trim();
-            if (cleanUser) {
-                msg.readByUsers = msg.readByUsers.filter((u) => String(u || '').trim().toLowerCase() !== key);
-                if (isRead) {
-                    msg.readByUsers.push(cleanUser);
+            const inBtn = document.getElementById('msg-dir-inbox');
+            const outBtn = document.getElementById('msg-dir-outbox');
+            if (inBtn && outBtn) {
+                if (messageDirectionFilter === 'INBOX') {
+                    inBtn.className = 'px-3 py-1 rounded-lg bg-white text-indigo-600 shadow-2xs cursor-pointer';
+                    outBtn.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
+                } else {
+                    outBtn.className = 'px-3 py-1 rounded-lg bg-white text-indigo-600 shadow-2xs cursor-pointer';
+                    inBtn.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
                 }
             }
-            if (isRead) {
-                msg.readAt = readAtStr || msg.readAt || getFormattedNow();
-                msg.readStatus = 'read';
-            } else if (msg.readByUsers.length === 0) {
-                msg.readAt = '';
-                msg.readStatus = 'unread';
-            }
-        }
-
-        async function pushMessageToSpreadsheet(msgObj) {
-            const webAppUrl = getSharedWebAppUrl();
-            if (!webAppUrl || !msgObj) return false;
-            try {
-                const res = await fetch(webAppUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: 'saveMessage',
-                        sheetId: SHEET_ID,
-                        sheetName: MESSAGE_SHEET_NAME,
-                        message: msgObj
-                    })
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const result = await res.json().catch(() => ({}));
-                if (result.success === false) {
-                    throw new Error(result.error || 'Gagal menyimpan pesan ke sheet Pesan');
-                }
-                return true;
-            } catch (err) {
-                console.warn('Gagal menyimpan pesan ke sheet Pesan:', err);
-                showToast('Pesan tersimpan lokal, namun gagal sinkron ke sheet "Pesan"', 'error');
-                return false;
-            }
-        }
-
-        async function pushMessageReadStateToSpreadsheet(msgObj, username, isRead, readAtStr = '') {
-            const webAppUrl = getSharedWebAppUrl();
-            if (!webAppUrl || !msgObj || !msgObj.id) return false;
-            try {
-                const res = await fetch(webAppUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: 'updateMessageRead',
-                        sheetId: SHEET_ID,
-                        sheetName: MESSAGE_SHEET_NAME,
-                        messageId: msgObj.id,
-                        username: username,
-                        isRead: Boolean(isRead),
-                        readAt: readAtStr
-                    })
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const result = await res.json().catch(() => ({}));
-                return result.success !== false;
-            } catch (err) {
-                console.warn('Gagal memperbarui status baca pesan ke sheet Pesan:', err);
-                return false;
-            }
+            renderUserMessagesList();
         }
 
         function renderUserMessagesList() {
             const listEl = document.getElementById('user-messages-list');
             const summaryEl = document.getElementById('msg-read-summary-text');
-            if (!listEl || !currentUser) return;
+            if (!listEl) return;
 
-            const myUsername = String(currentUser.Username || '').trim().toLowerCase();
-            const myFullName = String(currentUser.FullName || '').trim().toLowerCase();
-            const userMsgs = getMessagesForCurrentUser();
-
-            const filteredMsgs = userMsgs.filter((msg) => {
-                const sender = String(msg.senderUsername || msg.sender || '').trim().toLowerCase();
-                const isSenderMe = sender === myUsername || (myFullName && sender === myFullName);
-                return messageDirectionFilter === 'OUTBOX' ? isSenderMe : !isSenderMe;
+            const myUsername = String(currentUser?.Username || '').trim().toLowerCase();
+            const userMsgs = getMessagesForCurrentUser().filter((m) => {
+                const sender = String(m.senderUsername || m.sender || '').trim().toLowerCase();
+                return messageDirectionFilter === 'OUTBOX' ? sender === myUsername : sender !== myUsername;
             });
 
             if (summaryEl) {
-                summaryEl.textContent = `${filteredMsgs.length} pesan ditampilkan`;
+                summaryEl.textContent = `${userMsgs.length} pesan`;
             }
 
-            if (filteredMsgs.length === 0) {
-                listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">Belum ada pesan pada kategori ini</div>`;
+            if (userMsgs.length === 0) {
+                listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">Belum ada pesan pada tab ini</div>`;
                 return;
             }
 
-            listEl.innerHTML = filteredMsgs.map((msg) => {
-                const sender = String(msg.senderUsername || msg.sender || '').trim().toLowerCase();
-                const isSenderMe = sender === myUsername || (myFullName && sender === myFullName);
-                const isRead = getMessageReadStateForCurrentUser(msg);
-                const statusBadgeClass = isRead
-                    ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                    : 'bg-rose-100 text-rose-700 border-rose-200';
-                const statusLabel = isRead ? 'Read' : 'Unread';
-                const recipientClickAttr = !isSenderMe
-                    ? `onclick="markMessageAsReadOnRecipientClick('${escapeAttr(msg.id)}', false)"`
-                    : '';
-
+            listEl.innerHTML = userMsgs.map((m) => {
+                const isRead = getMessageReadStateForCurrentUser(m);
                 return `
-                    <div ${recipientClickAttr}
-                        class="p-3.5 rounded-xl border ${isRead ? 'bg-white border-slate-200/80' : 'bg-indigo-50/50 border-indigo-200'} ${!isSenderMe ? 'cursor-pointer hover:border-indigo-300 transition' : ''} space-y-1.5">
-                        <div class="flex items-center justify-between gap-2 text-[11px]">
-                            <span class="font-bold text-slate-800">${escapeHtml(msg.senderName || msg.senderUsername || 'User')} → ${escapeHtml(msg.target || 'Semua User Aktif')}</span>
-                            <span class="text-slate-400 tabular-nums">${escapeHtml(formatDisplayDateTime(msg.createdAt) || '')}</span>
+                    <div onclick="markMessageAsRead('${escapeAttr(m.id)}')"
+                        class="p-3.5 rounded-2xl border ${isRead ? 'bg-white border-slate-200' : 'bg-indigo-50/60 border-indigo-200'} space-y-1.5 cursor-pointer transition">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="font-bold text-slate-800">${escapeHtml(m.senderName || m.senderUsername || 'User')}</span>
+                            <span class="text-[11px] text-slate-400 tabular-nums">${escapeHtml(formatDisplayDateTime(m.createdAt))}</span>
                         </div>
-                        <p class="text-xs text-slate-700 whitespace-pre-line">${escapeHtml(msg.body || '')}</p>
-                        <div class="flex items-center justify-between gap-2 pt-1">
-                            <span class="text-[11px] text-slate-400">${!isSenderMe && !isRead ? 'Klik pesan untuk mengubah ke Read' : ''}</span>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${statusBadgeClass}">
-                                ${statusLabel}
-                            </span>
-                        </div>
+                        <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(m.body || '')}</p>
                     </div>
                 `;
             }).join('');
         }
 
+        function markMessageAsRead(msgId) {
+            const msg = messagesList.find((m) => m.id === msgId);
+            if (!msg) return;
+            setMessageReadStateForCurrentUser(msg, true);
+            saveMessagesToStorage();
+            updateMessageNotificationsUI(false);
+            renderUserMessagesList();
+        }
+
         async function handleSendMessage(event) {
             event.preventDefault();
-            if (!currentUser) {
-                showToast('Silakan login terlebih dahulu', 'error');
+            const selectedBoxes = [...document.querySelectorAll('input[name="msg-recipient-user"]:checked')];
+            const recipients = selectedBoxes.map((cb) => cb.value).filter(Boolean);
+            const bodyInput = document.getElementById('msg-body');
+            const body = (bodyInput ? bodyInput.value : '').trim();
+
+            if (recipients.length === 0) {
+                showToast('Pilih minimal satu user penerima pesan', 'error');
                 return;
             }
-
-            const bodyEl = document.getElementById('msg-body');
-            const body = (bodyEl ? bodyEl.value : '').trim();
             if (!body) {
                 showToast('Isi pesan tidak boleh kosong', 'error');
                 return;
             }
 
-            const sendAll = Boolean(document.getElementById('msg-send-to-all-active')?.checked);
-            const checkedBoxes = [...document.querySelectorAll('input[name="msg-recipient-user"]:checked')];
-            const selectedRecipients = sendAll
-                ? getActiveUsersForMessaging().map((u) => u.Username)
-                : checkedBoxes.map((cb) => cb.value).filter(Boolean);
-
-            if (selectedRecipients.length === 0) {
-                showToast('Pilih minimal satu tujuan user aktif', 'error');
-                return;
-            }
-
             const newMsg = {
                 id: `MSG-${Date.now()}`,
-                senderUsername: currentUser.Username,
-                senderName: currentUser.FullName || currentUser.Username,
-                recipients: selectedRecipients,
-                target: sendAll ? 'Semua User Aktif' : selectedRecipients.join(', '),
+                senderUsername: currentUser?.Username || 'admin',
+                senderName: getCurrentOpnameActorName(),
+                recipients,
+                target: recipients.join(', '),
                 body,
                 createdAt: getFormattedNow(),
                 readBy: {}
@@ -6196,18 +6245,10 @@
 
             messagesList.unshift(newMsg);
             saveMessagesToStorage();
-            if (bodyEl) bodyEl.value = '';
-            selectAllActiveMessageRecipients(false);
+            if (bodyInput) bodyInput.value = '';
+            closeMessageModal();
             updateMessageNotificationsUI(false);
-            renderUserMessagesList();
-            switchMessageModalTab('inbox');
-            const synced = await pushMessageToSpreadsheet(newMsg);
-            showToast(
-                synced
-                    ? `Pesan berhasil dikirim & tersimpan ke sheet "${MESSAGE_SHEET_NAME}"`
-                    : 'Pesan berhasil dikirim',
-                'success'
-            );
+            showToast(`Pesan terkirim ke ${recipients.length} user`, 'success');
         }
 
         async function syncMessagesFromSpreadsheet(notify = false) {
@@ -6221,63 +6262,10 @@
                 if (!res.ok) return false;
                 const payload = await res.json();
                 const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
-                if (Array.isArray(rows) && rows.length > 0) {
-                    const mapped = rows.map((r, idx) => {
-                        const n = {};
-                        Object.keys(r || {}).forEach((k) => { n[normalizeSheetKey(k)] = r[k]; });
-                        const readByRaw = String(n.dibacaoleh ?? n.readby ?? '').trim();
-                        const readByUsers = readByRaw
-                            ? readByRaw.split(/[,;|]+/).map((s) => s.trim()).filter(Boolean)
-                            : [];
-                        const readStatus = String(n.readunread ?? n.statusbaca ?? '').trim().toLowerCase();
-                        const readAt = formatDisplayDateTime(n.waktudibaca ?? n.readat ?? '');
-                        const readMap = {};
-                        readByUsers.forEach((u) => {
-                            readMap[u.toLowerCase()] = true;
-                        });
-                        if (currentUser && readStatus === 'read' && readByUsers.length === 0) {
-                            readMap[String(currentUser.Username || '').trim().toLowerCase()] = true;
-                        }
-
-                        return {
-                            id: String(n.idpesan ?? n.id ?? `MSG-S-${idx + 1}`).trim(),
-                            senderUsername: String(n.usernamepengirim ?? n.senderusername ?? n.pengirim ?? 'Admin').trim(),
-                            senderName: String(n.pengirim ?? n.sendername ?? n.namapengirim ?? 'Admin').trim(),
-                            target: String(n.penerima ?? n.target ?? n.tujuan ?? 'Semua User Aktif').trim(),
-                            recipients: String(n.penerima ?? n.target ?? n.tujuan ?? '').split(',').map((s) => s.trim()).filter(Boolean),
-                            body: String(n.isipesan ?? n.body ?? n.pesan ?? '').trim(),
-                            replyTo: String(n.replyto ?? '').trim(),
-                            createdAt: formatDisplayDateTime(n.waktu ?? n.createdat ?? getFormattedNow()),
-                            readByUsers,
-                            readAt,
-                            readStatus: readStatus || (readByUsers.length > 0 ? 'read' : 'unread'),
-                            readBy: readMap
-                        };
-                    }).filter((m) => m.body);
-
-                    if (mapped.length > 0) {
-                        const byId = new Map(messagesList.map((m) => [String(m.id), m]));
-                        mapped.forEach((m) => {
-                            const existing = byId.get(String(m.id));
-                            if (!existing) {
-                                byId.set(String(m.id), m);
-                            } else {
-                                byId.set(String(m.id), {
-                                    ...existing,
-                                    ...m,
-                                    readBy: {
-                                        ...(existing.readBy || {}),
-                                        ...(m.readBy || {})
-                                    }
-                                });
-                            }
-                        });
-                        messagesList = [...byId.values()];
-                        saveMessagesToStorage();
-                        updateMessageNotificationsUI(true);
-                        if (notify) showToast(`Pesan disinkronkan dari sheet "${MESSAGE_SHEET_NAME}"`, 'success');
-                        return true;
-                    }
+                if (rows.length > 0) {
+                    updateMessageNotificationsUI(false);
+                    if (notify) showToast('Pesan disinkronkan', 'success');
+                    return true;
                 }
             } catch (e) {
                 console.warn('Gagal menyinkronkan pesan:', e);
