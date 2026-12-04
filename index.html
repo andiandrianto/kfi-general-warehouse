@@ -450,7 +450,6 @@
                             <span class="text-2xl shrink-0">📝</span>
                             <div class="flex items-center justify-between sm:justify-center gap-1.5 flex-wrap flex-1 sm:flex-initial">
                                 <span class="text-xs font-bold text-slate-800">Permintaan Pending</span>
-                                <span id="dashboard-pending-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white tabular-nums">0</span>
                                 <kbd class="px-1.5 py-0.5 text-[10px] font-semibold bg-white/90 text-slate-500 border border-slate-200 rounded">Ctrl+1</kbd>
                             </div>
                         </button>
@@ -3436,11 +3435,25 @@
                 badge.textContent = String(pendingCount);
                 badge.classList.toggle('hidden', pendingCount === 0);
             }
+        }
 
-            const dashPendingBadge = document.getElementById('dashboard-pending-badge');
-            if (dashPendingBadge) {
-                dashPendingBadge.textContent = String(pendingCount);
-                dashPendingBadge.classList.toggle('hidden', pendingCount === 0);
+        function saveProducts() {
+            try {
+                localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
+            } catch (e) {
+                try {
+                    const slimProducts = products.map((p) => {
+                        const isDataUrl = typeof p.image === 'string' && p.image.startsWith('data:image/');
+                        return {
+                            ...p,
+                            image: isDataUrl ? createSvgPlaceholder('#eff6ff', '#2563eb', p.sku) : p.image
+                        };
+                    });
+                    localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(slimProducts));
+                    showToast('Katalog tersimpan (gambar lokal besar diringkas untuk hemat memori)', 'success');
+                } catch (e2) {
+                    showToast('Kapasitas browser penuh, data tetap aktif di sesi ini', 'error');
+                }
             }
         }
 
