@@ -450,6 +450,7 @@
                             <span class="text-2xl shrink-0">📝</span>
                             <div class="flex items-center justify-between sm:justify-center gap-1.5 flex-wrap flex-1 sm:flex-initial">
                                 <span class="text-xs font-bold text-slate-800">Permintaan Pending</span>
+                                <span id="dashboard-pending-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white tabular-nums">0</span>
                                 <kbd class="px-1.5 py-0.5 text-[10px] font-semibold bg-white/90 text-slate-500 border border-slate-200 rounded">Ctrl+1</kbd>
                             </div>
                         </button>
@@ -3435,25 +3436,11 @@
                 badge.textContent = String(pendingCount);
                 badge.classList.toggle('hidden', pendingCount === 0);
             }
-        }
 
-        function saveProducts() {
-            try {
-                localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
-            } catch (e) {
-                try {
-                    const slimProducts = products.map((p) => {
-                        const isDataUrl = typeof p.image === 'string' && p.image.startsWith('data:image/');
-                        return {
-                            ...p,
-                            image: isDataUrl ? createSvgPlaceholder('#eff6ff', '#2563eb', p.sku) : p.image
-                        };
-                    });
-                    localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(slimProducts));
-                    showToast('Katalog tersimpan (gambar lokal besar diringkas untuk hemat memori)', 'success');
-                } catch (e2) {
-                    showToast('Kapasitas browser penuh, data tetap aktif di sesi ini', 'error');
-                }
+            const dashPendingBadge = document.getElementById('dashboard-pending-badge');
+            if (dashPendingBadge) {
+                dashPendingBadge.textContent = String(pendingCount);
+                dashPendingBadge.classList.toggle('hidden', pendingCount === 0);
             }
         }
 
@@ -4294,6 +4281,7 @@
             const endIdx = Math.min(startIdx + catalogPageSize, totalItems);
             const visibleItems = filtered.slice(startIdx, endIdx);
             const canSubmitPr = isCurrentUserAdmin();
+            const canOpenDetailPopup = isCurrentUserAdmin();
 
             container.innerHTML = visibleItems.map((p) => {
                 const stock = Number(p.stock) || 0;
@@ -4326,8 +4314,8 @@
 
                             <div class="min-w-0 space-y-1">
                                 <div class="text-[11px] font-bold tracking-wider uppercase text-slate-400">${escapeHtml(p.sku)}</div>
-                                <button type="button" onclick="openImageLightbox('${escapeAttr(p.id)}')"
-                                    class="text-left text-sm sm:text-base font-extrabold text-slate-900 hover:text-indigo-600 transition line-clamp-1">
+                                <button type="button" ${canOpenDetailPopup ? `onclick="openImageLightbox('${escapeAttr(p.id)}')"` : 'disabled aria-disabled="true" title="Detail barang hanya tersedia untuk role admin"'}
+                                    class="text-left text-sm sm:text-base font-extrabold text-slate-900 ${canOpenDetailPopup ? 'hover:text-indigo-600 cursor-pointer' : 'cursor-default select-none'} transition line-clamp-1">
                                     ${escapeHtml(p.name)}
                                 </button>
                                 <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -5196,7 +5184,6 @@
             }
 
             updateCartBadge();
-            showToast(`${prod.sku} — ${prod.name} ditambahkan ke keranjang`, 'success');
         }
 
         function openCartDrawer() {
@@ -5257,6 +5244,9 @@
         }
 
         function openImageLightbox(productId) {
+            if (!isCurrentUserAdmin()) {
+                return;
+            }
             const prod = products.find((p) => p.id === productId);
             if (!prod) return;
 
