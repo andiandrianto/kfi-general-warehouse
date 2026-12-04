@@ -4293,6 +4293,7 @@
             const startIdx = (catalogCurrentPage - 1) * catalogPageSize;
             const endIdx = Math.min(startIdx + catalogPageSize, totalItems);
             const visibleItems = filtered.slice(startIdx, endIdx);
+            const canSubmitPr = isCurrentUserAdmin();
 
             container.innerHTML = visibleItems.map((p) => {
                 const stock = Number(p.stock) || 0;
@@ -4364,8 +4365,8 @@
                                 <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>
                                 <span>+ Keranjang</span>
                             </button>
-                            <button type="button" onclick="openPrSubmissionModal('${escapeAttr(p.id)}')"
-                                class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                            <button type="button" ${canSubmitPr ? `onclick="openPrSubmissionModal('${escapeAttr(p.id)}')"` : 'disabled aria-disabled="true" title="Pengajuan PR hanya tersedia untuk role admin"'}
+                                class="px-3.5 py-2 rounded-xl bg-emerald-50 ${canSubmitPr ? 'hover:bg-emerald-600 text-emerald-700 hover:text-white cursor-pointer' : 'text-emerald-700/50 opacity-45 cursor-not-allowed pointer-events-none select-none'} text-xs font-bold inline-flex items-center gap-1.5 transition">
                                 <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
                                 <span>Pengajuan PR</span>
                             </button>
@@ -4419,6 +4420,10 @@
         }
 
         function openPrSubmissionModal(productId) {
+            if (!isCurrentUserAdmin()) {
+                showToast('Pengajuan PR hanya tersedia untuk role admin', 'error');
+                return;
+            }
             const prod = products.find((p) => p.id === productId);
             if (!prod) return;
 
@@ -5176,12 +5181,16 @@
             const existing = cartItems.find((item) => item.productId === prod.id);
             if (existing) {
                 existing.qty += 1;
+                if (!existing.image && prod.image) {
+                    existing.image = prod.image;
+                }
             } else {
                 cartItems.push({
                     productId: prod.id,
                     sku: prod.sku,
                     name: prod.name,
                     unit: prod.unit || 'PCS',
+                    image: prod.image || '',
                     qty: 1
                 });
             }
@@ -5213,12 +5222,23 @@
                 return;
             }
 
-            listEl.innerHTML = cartItems.map((item, idx) => `
+            listEl.innerHTML = cartItems.map((item, idx) => {
+                const matchedProd = item.productId ? products.find((p) => p.id === item.productId) : null;
+                const thumbSrc = resolveProductImageUrl(item.image || matchedProd?.image, item.sku || matchedProd?.sku || 'ITEM');
+                const skuLabel = item.sku || matchedProd?.sku || 'SKU';
+
+                return `
                 <div class="py-3 flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <div class="text-[11px] font-bold text-indigo-600">${escapeHtml(item.sku || 'SKU')}</div>
-                        <div class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(item.name || 'Barang')}</div>
-                        <div class="text-[11px] text-slate-400">Satuan: ${escapeHtml(item.unit || 'PCS')}</div>
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center overflow-hidden shrink-0">
+                            <img src="${escapeAttr(thumbSrc)}" alt="${escapeHtml(item.name || 'Barang')}" referrerpolicy="no-referrer" loading="lazy"
+                                onerror="handleProductImgError(this, '${escapeAttr(skuLabel)}')" class="w-full h-full object-contain">
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-bold text-indigo-600">${escapeHtml(skuLabel)}</div>
+                            <div class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(item.name || 'Barang')}</div>
+                            <div class="text-[11px] text-slate-400">Satuan: ${escapeHtml(item.unit || 'PCS')}</div>
+                        </div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <input type="number" min="1" value="${Number(item.qty) || 1}"
@@ -5230,7 +5250,8 @@
                         </button>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
 
             if (window.lucide) lucide.createIcons();
         }
