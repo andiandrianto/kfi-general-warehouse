@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KFI - General Warehouse</title>
+    <title>Admin Panel — Sistem Manajemen Inventaris</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -144,6 +144,19 @@
                     <span id="login-btn-text">Login</span>
                 </button>
             </form>
+            <button type="button" id="passkey-login-btn" onclick="handlePasskeyLogin()"
+                class="w-full mt-3 py-2.5 px-4 rounded-xl border border-indigo-400/40 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-50 disabled:cursor-not-allowed text-indigo-200 font-semibold text-sm transition cursor-pointer inline-flex items-center justify-center gap-2">
+                <i data-lucide="fingerprint" class="w-4 h-4"></i><span>Login dengan Passkey</span>
+            </button>
+            <details class="mt-5 text-xs text-slate-400">
+                <summary class="cursor-pointer hover:text-slate-200">Pengaturan koneksi server</summary>
+                <form onsubmit="saveLoginWorkerUrl(event)" class="mt-3 space-y-2">
+                    <label for="login-worker-url" class="block">URL Cloudflare Worker</label>
+                    <input type="url" id="login-worker-url" required placeholder="https://nama-worker.nama-akun.workers.dev"
+                        class="w-full px-3 py-2 bg-[#22263d] border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button type="submit" class="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold">Simpan URL Worker</button>
+                </form>
+            </details>
             <div id="login-loading-overlay" class="hidden absolute inset-0 z-20 bg-[#161929]/90 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
                 <div class="relative w-14 h-14 mb-4 flex items-center justify-center">
                     <div class="absolute inset-0 rounded-full border-4 border-indigo-500/25"></div>
@@ -201,12 +214,12 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label for="reg-password" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Password <span class="text-rose-400">*</span></label>
-                                <input type="password" id="reg-password" required minlength="4" placeholder="Minimal 4 karakter"
+                                <input type="password" id="reg-password" required minlength="8" placeholder="Minimal 8 karakter"
                                     class="w-full px-3.5 py-2 bg-[#22263d] border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             </div>
                             <div>
                                 <label for="reg-password-confirm" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Konfirmasi Password <span class="text-rose-400">*</span></label>
-                                <input type="password" id="reg-password-confirm" required minlength="4" placeholder="Ulangi password"
+                                <input type="password" id="reg-password-confirm" required minlength="8" placeholder="Ulangi password"
                                     class="w-full px-3.5 py-2 bg-[#22263d] border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             </div>
                         </div>
@@ -718,6 +731,32 @@
                             </button>
                         </form>
                     </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
+                        <div class="flex items-center gap-3 mb-5">
+                            <span class="w-11 h-11 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center">
+                                <i data-lucide="fingerprint" class="w-5 h-5"></i>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-slate-800">Login dengan Passkey</h3>
+                                <p class="text-xs text-slate-500">Gunakan biometrik atau kunci layar perangkat. Passkey ini hanya ditautkan ke akun Anda.</p>
+                            </div>
+                        </div>
+                        <div class="max-w-xl space-y-4">
+                            <div>
+                                <label for="account-passkey-password" class="block text-xs font-semibold text-slate-700 mb-1">Password saat ini untuk aktivasi atau penghapusan</label>
+                                <input type="password" id="account-passkey-password" autocomplete="current-password"
+                                    class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500">
+                            </div>
+                            <button type="button" onclick="registerAccountPasskey()"
+                                class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold inline-flex items-center gap-2 shadow-2xs transition cursor-pointer">
+                                <i data-lucide="fingerprint" class="w-4 h-4"></i><span>Aktifkan Passkey di Perangkat Ini</span>
+                            </button>
+                            <div>
+                                <p id="account-passkey-status" class="text-xs text-slate-500 mb-2">Memuat status passkey...</p>
+                                <div id="account-passkey-list" class="space-y-2"></div>
+                            </div>
+                        </div>
+                    </div>
                 </section>
             </main>
         </div>
@@ -897,13 +936,13 @@
                         <div class="p-6 space-y-4">
                             <div class="p-3.5 rounded-xl bg-indigo-50/80 border border-indigo-100 text-xs text-slate-700 space-y-1">
                                 <div class="font-bold text-indigo-900">Bagaimana agar semua user melihat foto yang di-upload?</div>
-                                <p>Hubungkan URL <strong>Google Apps Script Web App</strong> yang menyimpan file/URL gambar ke Google Drive &amp; kolom <code class="px-1 py-0.5 bg-white rounded border border-indigo-200">image</code> di sheet <code class="px-1 py-0.5 bg-white rounded border border-indigo-200">Inventory</code>. Setelah tersimpan, setiap user yang membuka katalog atau menekan <strong>Refresh</strong> akan otomatis mengambil URL gambar bersama tersebut.</p>
+                                <p>Hubungkan URL <strong>Cloudflare Worker</strong> yang meneruskan request secara aman ke Apps Script dan Google Drive. Jangan masukkan URL Apps Script langsung; semua request aplikasi harus melewati Worker.</p>
                             </div>
                             <div>
-                                <label for="shared-webapp-url" class="block text-xs font-semibold text-slate-700 mb-1">URL Google Apps Script Web App</label>
-                                <input type="url" id="shared-webapp-url" placeholder="https://script.google.com/macros/s/.../exec"
+                                <label for="shared-webapp-url" class="block text-xs font-semibold text-slate-700 mb-1">URL Cloudflare Worker</label>
+                                <input type="url" id="shared-webapp-url" placeholder="https://nama-worker.nama-akun.workers.dev"
                                     class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                <p class="text-[11px] text-slate-400 mt-1">Kosongkan bila ingin menggunakan mode lokal saja pada browser ini.</p>
+                                <p class="text-[11px] text-slate-400 mt-1">Jangan gunakan URL script.google.com. URL Worker dibagikan oleh administrator.</p>
                             </div>
                             <div class="flex items-center justify-between pt-1">
                                 <button type="button" onclick="syncProductsFromSpreadsheet(true)"
@@ -1319,7 +1358,7 @@
                             </div>
                             <div>
                                 <label for="user-form-password" class="block text-xs font-semibold text-slate-700 mb-1">Password <span id="user-form-pass-req" class="text-rose-500">*</span></label>
-                                <input type="password" id="user-form-password" placeholder="Masukkan password login"
+                                <input type="password" id="user-form-password" minlength="8" placeholder="Minimal 8 karakter"
                                     class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <p id="user-form-pass-hint" class="text-[11px] text-slate-400 mt-1">Kosongkan saat edit jika tidak ingin mengubah password.</p>
                             </div>
@@ -1366,7 +1405,7 @@
         const OPNAME_SHEET_NAME = 'Stok Opname';
         const USER_SHEET_NAME = 'User';
         const MESSAGE_SHEET_NAME = 'Pesan';
-        const DEFAULT_APPS_SCRIPT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyIEXPt7cvv3ustCrGa8wMfctpaDuvw89dDZPImjHy2wV9kHBprvonOXwbsO3NGCr4/exec';
+        const DEFAULT_APPS_SCRIPT_WEB_APP_URL = '';
 
         // ====== UTIL ======
         function togglePasswordVisibility(inputId = 'login-password', eyeIconId = 'password-eye-icon', buttonId = '') {
@@ -1386,16 +1425,97 @@
         function getSharedWebAppUrl() {
             try {
                 const savedUrl = (localStorage.getItem(STORAGE_KEY_WEBAPP_URL) || '').trim();
-                return savedUrl || DEFAULT_APPS_SCRIPT_WEB_APP_URL.trim();
+                const configuredUrl = savedUrl || DEFAULT_APPS_SCRIPT_WEB_APP_URL.trim();
+                if (!configuredUrl) return '';
+                const parsed = new URL(configuredUrl);
+                if (parsed.protocol !== 'https:' || parsed.hostname === 'script.google.com' ||
+                    !parsed.hostname.endsWith('.workers.dev') ||
+                    parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password) return '';
+                return parsed.toString().replace(/\/$/, '');
             } catch (e) { return DEFAULT_APPS_SCRIPT_WEB_APP_URL.trim(); }
         }
         function setSharedWebAppUrl(url) {
             const clean = String(url || '').trim();
-            try {
-                if (clean) localStorage.setItem(STORAGE_KEY_WEBAPP_URL, clean);
-                else localStorage.removeItem(STORAGE_KEY_WEBAPP_URL);
-            } catch (e) { console.error(e); }
+            if (clean) {
+                const parsed = new URL(clean);
+                if (parsed.protocol !== 'https:' || parsed.hostname === 'script.google.com' ||
+                    !parsed.hostname.endsWith('.workers.dev') ||
+                    parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password) {
+                    throw new Error('Masukkan URL HTTPS *.workers.dev tanpa path, query, atau URL Apps Script');
+                }
+                localStorage.setItem(STORAGE_KEY_WEBAPP_URL, parsed.toString().replace(/\/$/, ''));
+            } else localStorage.removeItem(STORAGE_KEY_WEBAPP_URL);
             updateSharedStorageStatusUI();
+        }
+        const originalWarehouseFetch = window.fetch.bind(window);
+        window.fetch = async function(input, init) {
+            const options = init || {};
+            let requestUrl;
+            try { requestUrl = new URL(typeof input === 'string' ? input : input.url, window.location.href); }
+            catch (e) { return originalWarehouseFetch(input, init); }
+            const configuredUrl = getSharedWebAppUrl();
+            if (configuredUrl) {
+                const base = new URL(configuredUrl);
+                const basePath = base.pathname.replace(/\/+$/, '') + '/';
+                if (requestUrl.origin === base.origin &&
+                    (requestUrl.pathname === base.pathname || requestUrl.pathname.startsWith(basePath))) {
+                    const headers = new Headers(options.headers || (typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined));
+                    try {
+                        const session = JSON.parse(sessionStorage.getItem(STORAGE_KEY_SESSION) || 'null');
+                        if (session && session.sessionToken && !headers.has('Authorization')) {
+                            headers.set('Authorization', `Bearer ${session.sessionToken}`);
+                        }
+                    } catch (e) { console.warn('Sesi autentikasi tidak dapat dibaca:', e); }
+                    const response = await originalWarehouseFetch(input, { ...options, headers });
+                    const isPublicAuthRoute = requestUrl.pathname.includes('/auth/password') ||
+                        requestUrl.pathname.includes('/auth/register') ||
+                        requestUrl.pathname.includes('/auth/passkeys/login/');
+                    if (response.status === 401 && !isPublicAuthRoute && currentUser) {
+                        sessionStorage.removeItem(STORAGE_KEY_SESSION);
+                        currentUser = null;
+                        showLoginScreen();
+                        showToast('Sesi login berakhir. Silakan login kembali.', 'error');
+                    }
+                    return response;
+                }
+            }
+            return originalWarehouseFetch(input, init);
+        };
+        function workerAuthUrl(path) {
+            const baseUrl = getSharedWebAppUrl();
+            if (!baseUrl) throw new Error('URL Cloudflare Worker belum diatur pada Pengaturan koneksi server');
+            const url = new URL(baseUrl);
+            url.pathname = `${url.pathname.replace(/\/+$/, '')}${path.startsWith('/') ? path : `/${path}`}`;
+            url.search = '';
+            url.hash = '';
+            return url.toString();
+        }
+        async function requestWorkerAuth(path, method = 'POST', body = null) {
+            const headers = {};
+            const options = { method, headers };
+            if (body !== null) {
+                headers['Content-Type'] = 'application/json';
+                options.body = JSON.stringify(body);
+            }
+            const response = await fetch(workerAuthUrl(path), options);
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok || payload.success === false) {
+                throw new Error(payload.error || `Permintaan autentikasi gagal (HTTP ${response.status})`);
+            }
+            return payload;
+        }
+        function saveLoginWorkerUrl(event) {
+            if (event) event.preventDefault();
+            const input = document.getElementById('login-worker-url');
+            const url = String(input?.value || '').trim();
+            try {
+                if (!url) throw new Error('Masukkan URL Cloudflare Worker');
+                setSharedWebAppUrl(url);
+                if (!getSharedWebAppUrl()) throw new Error('URL Worker tidak valid');
+                showToast('URL Worker disimpan pada browser ini', 'success');
+            } catch (error) {
+                showToast(error.message || 'URL Worker tidak valid', 'error');
+            }
         }
         function updateSharedStorageStatusUI() {
             const activeUrl = getSharedWebAppUrl();
@@ -1443,7 +1563,13 @@
             if (event) event.preventDefault();
             const input = document.getElementById('shared-webapp-url');
             const urlVal = (input ? input.value : '').trim();
-            setSharedWebAppUrl(urlVal);
+            try {
+                setSharedWebAppUrl(urlVal);
+                if (urlVal && !getSharedWebAppUrl()) throw new Error('URL Cloudflare Worker tidak valid');
+            } catch (error) {
+                showToast(error.message || 'URL Cloudflare Worker tidak valid', 'error');
+                return;
+            }
             closeSharedStorageModal();
             if (urlVal) { showToast('Konfigurasi Penyimpanan Bersama disimpan. Menyinkronkan katalog...', 'success'); await syncProductsFromSpreadsheet(true); }
             else showToast('Mode penyimpanan lokal diaktifkan', 'success');
@@ -1515,11 +1641,7 @@
             { id: 'REQ-341', date: '2026-11-25 05:43', division: 'General Warehouse', productId: 'p1', productName: 'TISSU ROLL LIVI', qty: 1, approvedQty: 1, notes: 'Kebutuhan operasional harian', status: 'Approved' },
             { id: 'REQ-342', date: '2026-11-25 05:45', division: 'bolen', productId: 'p3', productName: 'RINSO', qty: 3, approvedQty: 3, notes: 'Kebutuhan kebersihan area produksi', status: 'Pending' }
         ];
-        const SAMPLE_USERS = [
-            { Username: 'admin', Password: '', DemoPassword: 'admin123', FallbackPasswords: ['Admin123!', 'admin123'], Email: 'admin@example.com', Role: 'admin', SessionToken: '', SessionExpiry: '', Status: 'active', LockUntil: '', LoginAttempts: 0, FullName: 'Administrator', CreatedAt: 'Sat Jul 11 2026 18:10:50 GMT+0700' },
-            { Username: 'testuser', Password: '', DemoPassword: 'user123', FallbackPasswords: ['user123'], Email: 'test@example.com', Role: 'user', SessionToken: '', SessionExpiry: '', Status: 'active', LockUntil: '', LoginAttempts: 0, FullName: 'Test User', CreatedAt: 'Sat Jul 11 2026 18:10:50 GMT+0700' },
-            { Username: 'user', Password: '', DemoPassword: 'user123', FallbackPasswords: ['user123'], Email: 'user@user.com', Role: 'user', SessionToken: '', SessionExpiry: '', Status: 'active', LockUntil: '', LoginAttempts: 0, FullName: 'user general', CreatedAt: 'Tue Jul 28 2026 06:35:35 GMT+0700' }
-        ];
+        const SAMPLE_USERS = [];
 
         let products = [];
         let requests = [];
@@ -1741,19 +1863,14 @@
             Object.keys(rawObj || {}).forEach((k) => { normalized[normalizeSheetKey(k)] = rawObj[k]; });
             const username = String(normalized.username ?? normalized.user ?? '').trim();
             if (!username) return null;
-            const password = String(normalized.password ?? normalized.pass ?? normalized.sandi ?? '').trim();
             const email = String(normalized.email ?? '').trim();
             const role = String(normalized.role ?? normalized.hakakses ?? 'user').trim().toLowerCase() || 'user';
-            const sessionToken = String(normalized.sessiontoken ?? '').trim();
-            const sessionExpiry = String(normalized.sessionexpiry ?? '').trim();
             const status = String(normalized.status ?? normalized.aktif ?? 'active').trim().toLowerCase() || 'active';
-            const lockUntil = String(normalized.lockuntil ?? '').trim();
-            const loginAttempts = Math.max(0, parseInt(normalized.loginattempts ?? 0, 10) || 0);
             const fullName = String(normalized.namalengkap ?? normalized.fullname ?? normalized.nama ?? username).trim() || username;
             const createdAt = formatDisplayDateTime(normalized.datecreated ?? normalized.createdat ?? normalized.dibuatpada ?? '');
             const lastLogin = formatDisplayDateTime(normalized.lastlogin ?? normalized.loginTerakhir ?? normalized.loginterakhir ?? '');
             const profileImage = String(normalized.profileimage ?? normalized.fotoprofil ?? normalized.avatar ?? '').trim();
-            return { Username: username, Password: password, DemoPassword: '', Email: email, Role: role, SessionToken: sessionToken, SessionExpiry: sessionExpiry, Status: status, LockUntil: lockUntil, LoginAttempts: loginAttempts, FullName: fullName, CreatedAt: createdAt, LastLogin: lastLogin, ProfileImage: profileImage };
+            return { Username: username, Email: email, Role: role, Status: status, FullName: fullName, CreatedAt: createdAt, LastLogin: lastLogin, ProfileImage: profileImage };
         }
         function preserveLocalProfileImages(mappedUsers) {
             const localPhotos = new Map((Array.isArray(usersList) ? usersList : [])
@@ -1764,7 +1881,16 @@
                 return { ...user, ProfileImage: String(user.ProfileImage || '').trim() || localPhotos.get(username) || '' };
             });
         }
-        function saveUsersToStorage() { try { localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(usersList)); } catch (e) { console.error(e); } }
+        function saveUsersToStorage() {
+            try {
+                const safeUsers = (Array.isArray(usersList) ? usersList : []).map((user) => {
+                    const safe = { ...user };
+                    ['Password', 'DemoPassword', 'FallbackPasswords', 'SessionToken', 'SessionExpiry', 'LockUntil', 'LoginAttempts'].forEach((key) => delete safe[key]);
+                    return safe;
+                });
+                localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(safeUsers));
+            } catch (e) { console.error(e); }
+        }
         function saveProducts() {
             try { localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(products)); }
             catch (e) {
@@ -1905,7 +2031,7 @@
         }
         async function uploadAccountProfilePhotoToDrive(username, imageDataUrl) {
             const webAppUrl = getSharedWebAppUrl();
-            if (!webAppUrl) throw new Error('URL penyimpanan bersama belum diatur');
+            if (!webAppUrl) throw new Error('URL Cloudflare Worker belum diatur');
             const response = await fetch(webAppUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1915,7 +2041,7 @@
             const result = await response.json();
             if (result.success === false) throw new Error(result.error || 'Gagal menyimpan foto profil');
             const profileImage = String(result.profileImage || '').trim();
-            if (!profileImage) throw new Error('Apps Script belum mendukung sinkronisasi foto profil. Deploy ulang Code.gs.');
+            if (!profileImage) throw new Error('Worker atau Apps Script belum mendukung sinkronisasi foto profil. Perbarui deployment keduanya.');
             return profileImage;
         }
         function handleAccountProfilePhotoUpload(event) {
@@ -1979,38 +2105,162 @@
             if (newPassword.length < 8) { showToast('Password baru minimal 8 karakter', 'error'); return; }
             if (newPassword !== confirmPassword) { showToast('Konfirmasi password baru tidak cocok', 'error'); return; }
             if (newPassword === currentPassword) { showToast('Password baru harus berbeda dari password saat ini', 'error'); return; }
-            const userRecord = usersList.find((user) => String(user.Username || '').trim().toLowerCase() === String(currentUser.Username || '').trim().toLowerCase());
-            if (!userRecord) { showToast('Data akun tidak ditemukan. Sinkronkan akun lalu coba lagi.', 'error'); return; }
-            let hashedPassword = '';
             try {
-                if (!(await isUserPasswordValid(userRecord, currentPassword))) { showToast('Password saat ini tidak sesuai', 'error'); return; }
-                hashedPassword = await sha256Hex(newPassword);
+                await requestWorkerAuth('/auth/change-password', 'POST', { currentPassword, newPassword });
+                const form = event.currentTarget;
+                if (form) form.reset();
+                showToast('Password berhasil diubah dan disimpan dengan aman', 'success');
             } catch (error) {
-                console.error('Gagal memverifikasi atau mengamankan password:', error);
-                showToast('Gagal memproses password. Silakan coba lagi.', 'error');
+                console.error('Gagal mengubah password:', error);
+                showToast(error.message || 'Gagal mengubah password. Silakan coba lagi.', 'error');
+            }
+        }
+        function base64UrlToBytes(value) {
+            const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+            const binary = atob(normalized + '='.repeat((4 - normalized.length % 4) % 4));
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return bytes;
+        }
+        function bytesToBase64Url(value) {
+            const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+        }
+        function serializeWebAuthnCredential(credential) {
+            const serialized = {
+                id: credential.id,
+                rawId: bytesToBase64Url(credential.rawId),
+                type: credential.type,
+                response: {
+                    clientDataJSON: bytesToBase64Url(credential.response.clientDataJSON)
+                }
+            };
+            if (credential.response.attestationObject) {
+                serialized.response.attestationObject = bytesToBase64Url(credential.response.attestationObject);
+            }
+            if (credential.response.authenticatorData) {
+                serialized.response.authenticatorData = bytesToBase64Url(credential.response.authenticatorData);
+                serialized.response.signature = bytesToBase64Url(credential.response.signature);
+                serialized.response.userHandle = credential.response.userHandle
+                    ? bytesToBase64Url(credential.response.userHandle)
+                    : null;
+            }
+            return serialized;
+        }
+        function toWebAuthnCreationOptions(publicKey) {
+            return {
+                ...publicKey,
+                challenge: base64UrlToBytes(publicKey.challenge),
+                user: { ...publicKey.user, id: base64UrlToBytes(publicKey.user.id) },
+                excludeCredentials: (publicKey.excludeCredentials || []).map((item) => ({
+                    ...item,
+                    id: base64UrlToBytes(item.id)
+                }))
+            };
+        }
+        function toWebAuthnRequestOptions(publicKey) {
+            return {
+                ...publicKey,
+                challenge: base64UrlToBytes(publicKey.challenge),
+                allowCredentials: (publicKey.allowCredentials || []).map((item) => ({
+                    ...item,
+                    id: base64UrlToBytes(item.id)
+                }))
+            };
+        }
+        async function handlePasskeyLogin() {
+            const username = String(document.getElementById('login-username')?.value || '').trim();
+            if (!username) { showToast('Masukkan username terlebih dahulu agar passkey terhubung ke akun yang benar', 'error'); return; }
+            if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) {
+                showToast('Login passkey memerlukan browser yang mendukung WebAuthn melalui HTTPS', 'error');
                 return;
             }
-            userRecord.Password = hashedPassword;
-            userRecord.DemoPassword = '';
-            userRecord.FallbackPasswords = [];
-            currentUser = { ...userRecord };
-            saveUsersToStorage();
-            renderAccountPage();
-            const form = event.currentTarget;
-            if (form) form.reset();
-            const webAppUrl = getSharedWebAppUrl();
-            const synced = await pushUserToSpreadsheet({
-                username: userRecord.Username,
-                fullName: userRecord.FullName || '',
-                email: userRecord.Email || '',
-                role: userRecord.Role || 'user',
-                status: userRecord.Status || 'active',
-                password: newPassword,
-                createdAt: userRecord.CreatedAt || '',
-                lastLogin: userRecord.LastLogin || ''
-            });
-            if (synced) showToast('Password berhasil diubah dan disinkronkan', 'success');
-            else if (!webAppUrl) showToast('Password diubah di perangkat ini, tetapi belum tersinkron ke sheet User', 'error');
+            setLoginLoadingState(true);
+            try {
+                const options = await requestWorkerAuth('/auth/passkeys/login/options', 'POST', { username });
+                const credential = await navigator.credentials.get({ publicKey: toWebAuthnRequestOptions(options.publicKey) });
+                if (!credential) throw new Error('Verifikasi passkey dibatalkan');
+                const result = await requestWorkerAuth('/auth/passkeys/login/verify', 'POST', {
+                    username: options.username || username,
+                    credential: serializeWebAuthnCredential(credential)
+                });
+                await completeWarehouseLogin(result, Boolean(document.getElementById('login-remember')?.checked));
+            } catch (error) {
+                setLoginLoadingState(false);
+                showToast(error.message || 'Login passkey gagal. Anda tetap dapat menggunakan password.', 'error');
+            }
+        }
+        async function registerAccountPasskey() {
+            const passwordInput = document.getElementById('account-passkey-password');
+            const password = String(passwordInput?.value || '');
+            if (!password) { showToast('Masukkan password saat ini untuk mengaktifkan passkey', 'error'); return; }
+            if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) {
+                showToast('Passkey memerlukan browser yang mendukung WebAuthn melalui HTTPS', 'error');
+                return;
+            }
+            const status = document.getElementById('account-passkey-status');
+            if (status) status.textContent = 'Menyiapkan pendaftaran passkey...';
+            try {
+                const options = await requestWorkerAuth('/auth/passkeys/register/options', 'POST', { password });
+                const credential = await navigator.credentials.create({ publicKey: toWebAuthnCreationOptions(options.publicKey) });
+                if (!credential) throw new Error('Pendaftaran passkey dibatalkan');
+                await requestWorkerAuth('/auth/passkeys/register/verify', 'POST', {
+                    label: navigator.userAgentData?.platform || navigator.platform || 'Perangkat',
+                    credential: serializeWebAuthnCredential(credential)
+                });
+                if (passwordInput) passwordInput.value = '';
+                showToast('Passkey berhasil diaktifkan untuk akun ini', 'success');
+                await loadAccountPasskeys();
+            } catch (error) {
+                if (status) status.textContent = 'Passkey belum berhasil diaktifkan.';
+                showToast(error.message || 'Gagal mengaktifkan passkey', 'error');
+            }
+        }
+        async function removeAccountPasskey(credentialId) {
+            const password = String(document.getElementById('account-passkey-password')?.value || '');
+            if (!password) { showToast('Masukkan password saat ini untuk menghapus passkey', 'error'); return; }
+            if (!window.confirm('Hapus passkey ini dari akun Anda?')) return;
+            try {
+                await requestWorkerAuth(`/auth/passkeys/${encodeURIComponent(credentialId)}`, 'DELETE', { password });
+                const passwordInput = document.getElementById('account-passkey-password');
+                if (passwordInput) passwordInput.value = '';
+                showToast('Passkey berhasil dihapus', 'success');
+                await loadAccountPasskeys();
+            } catch (error) {
+                showToast(error.message || 'Gagal menghapus passkey', 'error');
+            }
+        }
+        async function loadAccountPasskeys() {
+            const list = document.getElementById('account-passkey-list');
+            const status = document.getElementById('account-passkey-status');
+            if (!list || !status) return;
+            if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) {
+                status.textContent = 'Browser ini tidak mendukung WebAuthn passkey melalui koneksi saat ini.';
+                list.innerHTML = '';
+                return;
+            }
+            try {
+                const result = await requestWorkerAuth('/auth/passkeys', 'GET');
+                const credentials = Array.isArray(result.credentials) ? result.credentials : [];
+                status.textContent = credentials.length
+                    ? `${credentials.length} passkey terdaftar pada akun ini.`
+                    : 'Belum ada passkey pada akun ini.';
+                list.innerHTML = credentials.map((credential) => `
+                    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                        <span class="min-w-0">
+                            <span class="block text-sm font-semibold text-slate-700">${escapeHtml(credential.label || 'Passkey')}</span>
+                            <span class="block text-[11px] text-slate-400">${escapeHtml(formatDisplayDateTime(credential.createdAt) || '')}</span>
+                        </span>
+                        <button type="button" onclick="removeAccountPasskey('${escapeAttr(credential.id)}')"
+                            class="shrink-0 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100">Hapus</button>
+                    </div>
+                `).join('');
+            } catch (error) {
+                status.textContent = error.message || 'Status passkey tidak dapat dimuat.';
+                list.innerHTML = '';
+            }
         }
         function openUserFormModal(existingUsername = null) {
             const modal = document.getElementById('user-form-modal');
@@ -2060,7 +2310,7 @@
                 const result = await res.json().catch(() => ({}));
                 if (result.success === false) throw new Error(result.error || 'Gagal menyimpan user ke sheet User');
                 return true;
-            } catch (err) { console.warn('Gagal menyimpan user ke sheet User:', err); showToast('Tersimpan lokal, namun gagal sinkron ke sheet "User" (deploy ulang Code.gs)', 'error'); return false; }
+            } catch (err) { console.warn('Gagal menyimpan user ke sheet User:', err); showToast('Gagal menyinkronkan user. Periksa deployment Cloudflare Worker dan Apps Script.', 'error'); return false; }
         }
         async function handleUserFormSubmit(event) {
             event.preventDefault();
@@ -2076,10 +2326,10 @@
             const idx = usersList.findIndex((u) => u.Username.toLowerCase() === username.toLowerCase());
             if (mode === 'create' && idx !== -1) { showToast(`Username "${username}" sudah terdaftar`, 'error'); return; }
             if (mode === 'create' && !rawPassword) { showToast('Password wajib diisi untuk user baru', 'error'); return; }
-            const hashedPass = rawPassword ? await sha256Hex(rawPassword) : '';
+            if (rawPassword && rawPassword.length < 8) { showToast('Password minimal 8 karakter', 'error'); return; }
             const createdAt = idx !== -1 && usersList[idx].CreatedAt ? formatDisplayDateTime(usersList[idx].CreatedAt) : getFormattedNow();
             const lastLogin = idx !== -1 && usersList[idx].LastLogin ? formatDisplayDateTime(usersList[idx].LastLogin) : '';
-            const updatedUser = { Username: username, Password: hashedPass || (idx !== -1 ? usersList[idx].Password : ''), DemoPassword: '', Email: email, Role: role, SessionToken: idx !== -1 ? usersList[idx].SessionToken : '', SessionExpiry: idx !== -1 ? usersList[idx].SessionExpiry : '', Status: status, LockUntil: '', LoginAttempts: 0, FullName: fullName, CreatedAt: createdAt, LastLogin: lastLogin, ProfileImage: idx !== -1 ? usersList[idx].ProfileImage || '' : '' };
+            const updatedUser = { Username: username, Email: email, Role: role, Status: status, FullName: fullName, CreatedAt: createdAt, LastLogin: lastLogin, ProfileImage: idx !== -1 ? usersList[idx].ProfileImage || '' : '' };
             if (idx !== -1) usersList[idx] = updatedUser; else usersList.push(updatedUser);
             saveUsersToStorage(); closeUserFormModal(); renderUsersTable();
             const synced = await pushUserToSpreadsheet({ username, fullName, email, role, status, password: rawPassword || '', createdAt, lastLogin });
@@ -2098,35 +2348,25 @@
         }
         async function syncUsersFromSpreadsheet(notify = false) {
             const webAppUrl = getSharedWebAppUrl();
-            if (webAppUrl) {
-                try {
-                    const sep = webAppUrl.includes('?') ? '&' : '?';
-                    const res = await fetch(`${webAppUrl}${sep}action=getUsers&sheet=${encodeURIComponent(USER_SHEET_NAME)}&_=${Date.now()}`, { cache: 'no-store' });
-                    if (res.ok) {
-                        const payload = await res.json();
-                        const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
-                        const mapped = preserveLocalProfileImages(rows.map((r) => mapSheetRowToUser(r)).filter(Boolean));
-                        if (mapped.length > 0) { usersList = mapped; saveUsersToStorage(); renderUsersTable(); if (notify) showToast(`Data user disinkronkan dari sheet "${USER_SHEET_NAME}" (${mapped.length} user)`, 'success'); return true; }
-                    }
-                } catch (e) { console.warn('Gagal memuat daftar user via Web App:', e); }
-            }
             try {
-                const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(USER_SHEET_NAME)}&_=${Date.now()}`;
-                const res = await fetch(csvUrl, { cache: 'no-store' });
+                if (!webAppUrl) throw new Error('URL Cloudflare Worker belum diatur');
+                const sep = webAppUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${webAppUrl}${sep}action=getUsers&sheet=${encodeURIComponent(USER_SHEET_NAME)}&_=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const text = await res.text();
-                const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-                if (lines.length < 2) { if (notify) showToast(`Sheet "${USER_SHEET_NAME}" kosong`, 'error'); return false; }
-                const headers = parseCsvLine(lines[0]).map((h) => h.trim());
-                const mapped = preserveLocalProfileImages(lines.slice(1).map((line) => {
-                    const vals = parseCsvLine(line); const rowObj = {};
-                    headers.forEach((h, i) => { rowObj[h] = vals[i] ?? ''; });
-                    return mapSheetRowToUser(rowObj);
-                }).filter(Boolean));
-                if (mapped.length > 0) { usersList = mapped; saveUsersToStorage(); renderUsersTable(); if (notify) showToast(`Data user dimuat dari sheet "${USER_SHEET_NAME}" (${mapped.length} user)`, 'success'); return true; }
-            } catch (err) { console.warn('Gagal memuat daftar user via CSV:', err); }
-            if (notify) showToast(`Menggunakan data user tersimpan (${usersList.length} user)`, 'success');
-            return false;
+                const payload = await res.json();
+                if (payload.success === false) throw new Error(payload.error || 'Gagal memuat akun');
+                const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
+                const mapped = preserveLocalProfileImages(rows.map((row) => mapSheetRowToUser(row)).filter(Boolean));
+                usersList = mapped;
+                saveUsersToStorage();
+                renderUsersTable();
+                if (notify) showToast(`Data user disinkronkan dari sheet "${USER_SHEET_NAME}" (${mapped.length} user)`, 'success');
+                return true;
+            } catch (error) {
+                console.warn('Gagal memuat daftar user melalui Cloudflare Worker:', error);
+                if (notify) showToast(error.message || 'Gagal memuat daftar user', 'error');
+                return false;
+            }
         }
 
         // ====== MAIN INIT & AUTH ======
@@ -2182,7 +2422,11 @@
             setupViewportKeyboardHandler();
             try { const sp = JSON.parse(localStorage.getItem(STORAGE_KEY_PRODUCTS) || 'null'); products = Array.isArray(sp) && sp.length > 0 ? sp : [...SAMPLE_PRODUCTS]; } catch (e) { products = [...SAMPLE_PRODUCTS]; }
             try { const sr = JSON.parse(localStorage.getItem(STORAGE_KEY_REQUESTS) || 'null'); requests = Array.isArray(sr) && sr.length > 0 ? sr : [...SAMPLE_REQUESTS]; } catch (e) { requests = [...SAMPLE_REQUESTS]; }
-            try { const su = JSON.parse(localStorage.getItem(STORAGE_KEY_USERS) || 'null'); usersList = Array.isArray(su) && su.length > 0 ? su : [...SAMPLE_USERS]; } catch (e) { usersList = [...SAMPLE_USERS]; }
+            try {
+                const su = JSON.parse(localStorage.getItem(STORAGE_KEY_USERS) || 'null');
+                usersList = Array.isArray(su) ? su.map((user) => mapSheetRowToUser(user)).filter(Boolean) : [];
+                saveUsersToStorage();
+            } catch (e) { usersList = []; }
             try { const so = JSON.parse(localStorage.getItem(STORAGE_KEY_OPNAME) || 'null'); opnameRecords = so && typeof so === 'object' ? so : {}; } catch (e) { opnameRecords = {}; }
             loadMessagesFromStorage();
             try {
@@ -2197,6 +2441,8 @@
                     }
                 }
             } catch (e) { console.error(e); }
+            const loginWorkerUrlInput = document.getElementById('login-worker-url');
+            if (loginWorkerUrlInput) loginWorkerUrlInput.value = getSharedWebAppUrl();
             const searchInputEl = document.getElementById('search-input');
             const filterRackEl = document.getElementById('filter-rack');
             if (searchInputEl) {
@@ -2224,21 +2470,37 @@
                 }
             });
             refreshAllUI();
-            await syncUsersFromSpreadsheet();
+            let authenticated = false;
             const activeSessionRaw = sessionStorage.getItem(STORAGE_KEY_SESSION);
             if (activeSessionRaw) {
                 let parsedSession = null;
                 try { parsedSession = JSON.parse(activeSessionRaw); } catch (e) { parsedSession = { username: activeSessionRaw }; }
-                const matchedUser = usersList.find((u) => u.Username.toLowerCase() === String(parsedSession?.username || '').toLowerCase());
-                const expiryDate = parseDateFlexible(parsedSession?.sessionExpiry || matchedUser?.SessionExpiry);
-                const isExpired = expiryDate ? expiryDate.getTime() < Date.now() : false;
-                if (matchedUser && matchedUser.Status === 'active' && !isExpired) { currentUser = { ...matchedUser }; enterMainApp(currentUser, false); }
-                else { sessionStorage.removeItem(STORAGE_KEY_SESSION); showLoginScreen(); }
+                if (parsedSession && parsedSession.sessionToken) {
+                    try {
+                        const authResult = await requestWorkerAuth('/auth/session', 'GET');
+                        currentUser = authResult.user;
+                        if (currentUser) {
+                            usersList = [currentUser];
+                            authenticated = true;
+                            await syncUsersFromSpreadsheet(false);
+                            enterMainApp(currentUser, false);
+                        }
+                    } catch (error) {
+                        console.warn('Sesi login tidak dapat dipulihkan:', error);
+                    }
+                }
+                if (!authenticated) {
+                    sessionStorage.removeItem(STORAGE_KEY_SESSION);
+                    currentUser = null;
+                    showLoginScreen();
+                }
             } else { showLoginScreen(); }
-            await syncProductsFromSpreadsheet(false);
-            await syncRequestsFromSpreadsheet(false);
-            await syncOpnameFromSpreadsheet(false);
-            await syncMessagesFromSpreadsheet(false);
+            if (authenticated) {
+                await syncProductsFromSpreadsheet(false);
+                await syncRequestsFromSpreadsheet(false);
+                await syncOpnameFromSpreadsheet(false);
+                await syncMessagesFromSpreadsheet(false);
+            }
             if (window.lucide) lucide.createIcons();
         }
         function showLoginScreen() {
@@ -2260,12 +2522,14 @@
         }
         function setLoginLoadingState(isLoading) {
             const btn = document.getElementById('login-submit-btn');
+            const passkeyBtn = document.getElementById('passkey-login-btn');
             const spinner = document.getElementById('login-btn-spinner');
             const btnText = document.getElementById('login-btn-text');
             const overlay = document.getElementById('login-loading-overlay');
             const userInput = document.getElementById('login-username');
             const passInput = document.getElementById('login-password');
             if (btn) btn.disabled = Boolean(isLoading);
+            if (passkeyBtn) passkeyBtn.disabled = Boolean(isLoading);
             if (userInput) userInput.disabled = Boolean(isLoading);
             if (passInput) passInput.disabled = Boolean(isLoading);
             if (spinner) spinner.classList.toggle('hidden', !isLoading);
@@ -2332,21 +2596,6 @@
             const dashboardAddProductShortcut = document.querySelector('#view-dashboard button[onclick="openProductModal()"]');
             if (dashboardAddProductShortcut) { dashboardAddProductShortcut.disabled = !isAdmin; dashboardAddProductShortcut.classList.toggle('opacity-45', !isAdmin); dashboardAddProductShortcut.classList.toggle('cursor-not-allowed', !isAdmin); dashboardAddProductShortcut.classList.toggle('pointer-events-none', !isAdmin); }
         }
-        async function isUserPasswordValid(userRecord, password, hashedInput = '') {
-            const storedPass = String(userRecord.Password || '').trim();
-            const sampleUser = SAMPLE_USERS.find((sample) => String(sample.Username || '').trim().toLowerCase() === String(userRecord.Username || '').trim().toLowerCase());
-            const demoPass = String(userRecord.DemoPassword || (!storedPass ? sampleUser?.DemoPassword : '') || '').trim();
-            const fallbackPasses = Array.isArray(userRecord.FallbackPasswords)
-                ? userRecord.FallbackPasswords
-                : (!storedPass ? sampleUser?.FallbackPasswords || [] : []);
-            const passwordHash = String(hashedInput || await sha256Hex(password)).toLowerCase();
-            const storedPassLower = storedPass.toLowerCase();
-            return Boolean(
-                (storedPass && (password === storedPass || password.toLowerCase() === storedPassLower || passwordHash === storedPassLower)) ||
-                (demoPass && (password === demoPass || password.toLowerCase() === demoPass.toLowerCase())) ||
-                fallbackPasses.some((fallback) => String(fallback || '').trim() === password || String(fallback || '').trim().toLowerCase() === password.toLowerCase())
-            );
-        }
         async function handleWarehouseLogin(event) {
             if (event) event.preventDefault();
             const usernameInput = document.getElementById('login-username');
@@ -2357,33 +2606,37 @@
             if (!identifier || !password) { setLoginLoadingState(false); showToast('Username/Email dan password wajib diisi', 'error'); return; }
             setLoginLoadingState(true);
             try {
-                await syncUsersFromSpreadsheet(false);
-                if (!Array.isArray(usersList) || usersList.length === 0) { setLoginLoadingState(false); showToast(`Belum ada user terdaftar di sheet "${USER_SHEET_NAME}". Hubungi admin.`, 'error'); return; }
-                const lowerId = identifier.toLowerCase();
-                const userRecord = usersList.find((u) => String(u.Username || '').trim().toLowerCase() === lowerId || String(u.Email || '').trim().toLowerCase() === lowerId);
-                if (!userRecord) { setLoginLoadingState(false); showToast(`User "${identifier}" tidak terdaftar di sheet "${USER_SHEET_NAME}"`, 'error'); return; }
-                const accountStatus = String(userRecord.Status || 'active').trim().toLowerCase();
-                if (accountStatus !== 'active') { setLoginLoadingState(false); showToast(`Akun "${userRecord.Username}" tidak aktif (status: ${userRecord.Status})`, 'error'); return; }
-                const lockDate = parseDateFlexible(userRecord.LockUntil);
-                if (lockDate && lockDate.getTime() > Date.now()) { setLoginLoadingState(false); showToast(`Akun terkunci hingga ${userRecord.LockUntil}`, 'error'); return; }
-                const hashedInput = (await sha256Hex(password)).toLowerCase();
-                const isValid = await isUserPasswordValid(userRecord, password, hashedInput);
-                if (!isValid) {
-                    userRecord.LoginAttempts = (Number(userRecord.LoginAttempts) || 0) + 1;
-                    if (userRecord.LoginAttempts >= 5) { const unlockAt = new Date(Date.now() + 15 * 60 * 1000); userRecord.LockUntil = unlockAt.toISOString(); userRecord.LoginAttempts = 0; saveUsersToStorage(); setLoginLoadingState(false); showToast('Terlalu banyak percobaan gagal. Akun dikunci selama 15 menit.', 'error'); return; }
-                    saveUsersToStorage(); setLoginLoadingState(false); showToast(`Password salah untuk user "${userRecord.Username}"`, 'error'); return;
-                }
-                const sessionToken = userRecord.SessionToken || hashedInput.slice(0, 16) || `tok_${Date.now()}`;
-                const sessionExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-                const loginTimeStr = getFormattedNow();
-                userRecord.LoginAttempts = 0; userRecord.LockUntil = ''; userRecord.SessionToken = sessionToken; userRecord.SessionExpiry = sessionExpiry; userRecord.LastLogin = loginTimeStr;
-                saveUsersToStorage(); renderUsersTable();
-                await pushLastLoginToSpreadsheet(userRecord.Username, loginTimeStr);
-                sessionStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify({ username: userRecord.Username, role: userRecord.Role, sessionToken: sessionToken, sessionExpiry: sessionExpiry }));
-                if (rememberCheckbox && rememberCheckbox.checked) localStorage.setItem(STORAGE_KEY_REMEMBER, JSON.stringify({ username: userRecord.Username }));
-                else localStorage.removeItem(STORAGE_KEY_REMEMBER);
-                enterMainApp(userRecord, true);
-            } catch (err) { setLoginLoadingState(false); showToast('Terjadi kesalahan saat memverifikasi login', 'error'); }
+                const result = await requestWorkerAuth('/auth/password', 'POST', { identifier, password });
+                await completeWarehouseLogin(result, Boolean(rememberCheckbox?.checked));
+            } catch (error) {
+                setLoginLoadingState(false);
+                showToast(error.message || 'Login gagal. Periksa koneksi server atau password.', 'error');
+            }
+        }
+        async function completeWarehouseLogin(result, remember) {
+            if (!result || !result.token || !result.user || !result.user.Username) {
+                throw new Error('Server autentikasi mengembalikan sesi yang tidak lengkap');
+            }
+            const sessionExpiry = new Date(Number(result.expiresAt) || Date.now() + 12 * 60 * 60 * 1000).toISOString();
+            sessionStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify({
+                username: result.user.Username,
+                role: result.user.Role,
+                sessionToken: result.token,
+                sessionExpiry
+            }));
+            if (remember) localStorage.setItem(STORAGE_KEY_REMEMBER, JSON.stringify({ username: result.user.Username }));
+            else localStorage.removeItem(STORAGE_KEY_REMEMBER);
+            usersList = [result.user];
+            currentUser = result.user;
+            saveUsersToStorage();
+            await syncUsersFromSpreadsheet(false);
+            const latestUser = usersList.find((user) => String(user.Username || '').toLowerCase() === String(result.user.Username).toLowerCase());
+            if (latestUser) currentUser = latestUser;
+            enterMainApp(currentUser, true);
+            await syncProductsFromSpreadsheet(false);
+            await syncRequestsFromSpreadsheet(false);
+            await syncOpnameFromSpreadsheet(false);
+            await syncMessagesFromSpreadsheet(false);
         }
         function openRegisterInfoModal() { openRegisterModal(); }
         function openRegisterModal() {
@@ -2399,28 +2652,27 @@
             const fullName = (document.getElementById('reg-fullname')?.value || '').trim();
             const username = (document.getElementById('reg-username')?.value || '').trim();
             const email = (document.getElementById('reg-email')?.value || '').trim();
-            const role = 'user';
             const password = (document.getElementById('reg-password')?.value || '').trim();
             const passwordConfirm = (document.getElementById('reg-password-confirm')?.value || '').trim();
             if (!fullName || !username || !email || !password) { showToast('Semua field pendaftaran wajib diisi', 'error'); return; }
             if (password !== passwordConfirm) { showToast('Konfirmasi password tidak cocok', 'error'); return; }
-            if (!Array.isArray(usersList)) usersList = [...SAMPLE_USERS];
-            const exists = usersList.some((u) => String(u.Username || '').trim().toLowerCase() === username.toLowerCase() || String(u.Email || '').trim().toLowerCase() === email.toLowerCase());
-            if (exists) { showToast('Username atau email sudah terdaftar', 'error'); return; }
-            const hashedPassword = await sha256Hex(password);
-            const createdAt = getFormattedNow();
-            const newUser = { Username: username, Password: hashedPassword, DemoPassword: password, Email: email, Role: role === 'admin' ? 'admin' : 'user', SessionToken: '', SessionExpiry: '', Status: 'active', LockUntil: '', LoginAttempts: 0, FullName: fullName, CreatedAt: createdAt, LastLogin: '' };
-            usersList.push(newUser); saveUsersToStorage(); renderUsersTable();
-            await pushUserToSpreadsheet({ username, fullName, email, role: newUser.Role, status: 'active', password, createdAt: createdAt, lastLogin: '' });
-            const loginUserEl = document.getElementById('login-username');
-            const loginPassEl = document.getElementById('login-password');
-            if (loginUserEl) loginUserEl.value = username;
-            if (loginPassEl) loginPassEl.value = password;
-            closeRegisterModal();
-            showToast(`Akun "${username}" terdaftar di sheet "${USER_SHEET_NAME}". Silakan Login.`, 'success');
+            if (password.length < 8) { showToast('Password minimal 8 karakter', 'error'); return; }
+            try {
+                setLoginLoadingState(true);
+                const result = await requestWorkerAuth('/auth/register', 'POST', { fullName, username, email, password });
+                closeRegisterModal();
+                await completeWarehouseLogin(result, false);
+            } catch (error) {
+                setLoginLoadingState(false);
+                showToast(error.message || 'Pendaftaran akun gagal', 'error');
+            }
         }
         function handleLogoutClick() {
             openConfirmModal('Konfirmasi Logout', 'Apakah Anda yakin ingin keluar dari sesi Admin Panel?', () => {
+                requestWorkerAuth('/auth/logout', 'POST', {}).catch((error) => {
+                    console.warn('Sesi tidak dapat dicabut di server:', error);
+                    showToast('Sesi di perangkat ini ditutup, tetapi server tidak dapat mengonfirmasi logout.', 'error');
+                });
                 currentUser = null; cartItems = [];
                 try {
                     Object.keys(localStorage).forEach((key) => { if (key.toLowerCase().includes('cart') || key.toLowerCase().includes('keranjang')) localStorage.removeItem(key); });
@@ -2488,6 +2740,7 @@
             if (requestStatusFilter) { const statusSelect = document.getElementById('filter-request-status'); if (statusSelect) statusSelect.value = requestStatusFilter; }
             toggleMobileSidebar(false);
             refreshAllUI();
+            if (viewName === 'account') loadAccountPasskeys();
             if (window.lucide) lucide.createIcons();
         }
         function refreshAllUI() {
@@ -2630,35 +2883,14 @@
         }
         async function fetchInventoryFromGoogleSheet() {
             const webAppUrl = getSharedWebAppUrl();
-            if (webAppUrl) {
-                try {
-                    const sep = webAppUrl.includes('?') ? '&' : '?';
-                    const res = await fetch(`${webAppUrl}${sep}action=getInventory&sheet=${encodeURIComponent(SHEET_NAME)}&sheetId=${encodeURIComponent(SHEET_ID)}&_=${Date.now()}`, { cache: 'no-store' });
-                    if (res.ok) {
-                        const payload = await res.json();
-                        const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
-                        const mapped = rows.map((row, idx) => mapSheetRowToProduct(row, idx)).filter(Boolean);
-                        if (mapped.length > 0) return mapped;
-                    }
-                } catch (err) { console.warn('Gagal mengambil via Web App:', err); }
-            }
-            try {
-                const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}&_=${Date.now()}`;
-                const csvRes = await fetch(csvUrl, { cache: 'no-store' });
-                if (csvRes.ok) {
-                    const csvText = await csvRes.text();
-                    const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
-                    if (lines.length >= 2) {
-                        const headers = parseCsvLine(lines[0]).map((h) => h.trim());
-                        return lines.slice(1).map((line, idx) => {
-                            const vals = parseCsvLine(line); const rowObj = {};
-                            headers.forEach((h, i) => { rowObj[h] = vals[i] ?? ''; });
-                            return mapSheetRowToProduct(rowObj, idx);
-                        }).filter(Boolean);
-                    }
-                }
-            } catch (csvErr) { console.warn('Gagal mengambil CSV Google Sheet:', csvErr); }
-            return [];
+            if (!webAppUrl) throw new Error('URL Cloudflare Worker belum diatur');
+            const sep = webAppUrl.includes('?') ? '&' : '?';
+            const res = await fetch(`${webAppUrl}${sep}action=getInventory&sheet=${encodeURIComponent(SHEET_NAME)}&sheetId=${encodeURIComponent(SHEET_ID)}&_=${Date.now()}`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const payload = await res.json();
+            if (payload.success === false) throw new Error(payload.error || 'Gagal memuat katalog');
+            const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
+            return rows.map((row, idx) => mapSheetRowToProduct(row, idx)).filter(Boolean);
         }
         async function syncProductsFromSpreadsheet(notify = true) {
             try {
@@ -3808,21 +4040,6 @@
                     }
                 } catch (err) { console.warn('Gagal menyinkronkan sheet Stok Opname via Web App:', err); }
             }
-            try {
-                const csvUrl = `https://docs.google.com/spreadsheets/d/${OPNAME_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(OPNAME_SHEET_NAME)}&_=${Date.now()}`;
-                const csvRes = await fetch(csvUrl, { cache: 'no-store' });
-                if (csvRes.ok) {
-                    const csvText = await csvRes.text();
-                    const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
-                    if (lines.length >= 1) {
-                        const headers = parseCsvLine(lines[0]).map((h) => h.trim());
-                        const csvRows = lines.slice(1).map((line) => { const vals = parseCsvLine(line); const obj = {}; headers.forEach((h, i) => { obj[h || `col_${i}`] = vals[i] ?? ''; }); return obj; });
-                        const count = applyOpnameRows(csvRows);
-                        if (notify) showToast(`Stok Opname diselaraskan dengan Google Sheet (${count} item)`, 'success');
-                        return true;
-                    }
-                }
-            } catch (csvErr) { console.warn('Gagal mengambil CSV Stok Opname:', csvErr); }
             if (notify) { renderOpnameTable(); showToast(`Tidak dapat membaca sheet "${OPNAME_SHEET_NAME}"`, 'error'); }
             return false;
         }
@@ -3922,7 +4139,7 @@
                     } catch (e) { console.warn('Gagal menghapus data sheet Stok Opname:', e); }
                 }
                 if (clearedOnSheet) showToast('Semua Qty Fisik direset & data sheet "Stok Opname" telah dihapus', 'success');
-                else showToast('Qty Fisik direset lokal, namun gagal menghapus data di sheet "Stok Opname" (deploy ulang Code.gs)', 'error');
+                else showToast('Qty Fisik direset lokal, namun gagal menghapus data di sheet "Stok Opname". Periksa deployment Worker dan Apps Script.', 'error');
             });
         }
         function openConfirmModal(title, message, onConfirmCallback) {
@@ -4157,7 +4374,7 @@
             if (recipients.length === 0) { showToast('Pilih minimal satu user penerima pesan', 'error'); return; }
             if (!body) { showToast('Isi pesan tidak boleh kosong', 'error'); return; }
             const webAppUrl = getSharedWebAppUrl();
-            if (!webAppUrl) { showToast('URL Google Apps Script belum dikonfigurasi', 'error'); return; }
+            if (!webAppUrl) { showToast('URL Cloudflare Worker belum dikonfigurasi', 'error'); return; }
             const createdAt = getFormattedNow();
             const senderUsername = currentUser?.Username || 'admin';
             const senderName = getCurrentOpnameActorName();
