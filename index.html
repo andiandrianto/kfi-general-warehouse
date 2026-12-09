@@ -1405,7 +1405,7 @@
         const OPNAME_SHEET_NAME = 'Stok Opname';
         const USER_SHEET_NAME = 'User';
         const MESSAGE_SHEET_NAME = 'Pesan';
-        const DEFAULT_APPS_SCRIPT_WEB_APP_URL = '';
+        const DEFAULT_APPS_SCRIPT_WEB_APP_URL = 'https://kfi-general-warehouse-auth.andistraightedge71.workers.dev';
 
         // ====== UTIL ======
         function togglePasswordVisibility(inputId = 'login-password', eyeIconId = 'password-eye-icon', buttonId = '') {
@@ -1446,6 +1446,12 @@
                 localStorage.setItem(STORAGE_KEY_WEBAPP_URL, parsed.toString().replace(/\/$/, ''));
             } else localStorage.removeItem(STORAGE_KEY_WEBAPP_URL);
             updateSharedStorageStatusUI();
+        }
+        function ensureDefaultWorkerUrl() {
+            const savedUrl = (localStorage.getItem(STORAGE_KEY_WEBAPP_URL) || '').trim();
+            const normalizedSavedUrl = savedUrl.replace(/\/+$/, '');
+            if (savedUrl && getSharedWebAppUrl() === normalizedSavedUrl) return;
+            setSharedWebAppUrl(DEFAULT_APPS_SCRIPT_WEB_APP_URL);
         }
         const originalWarehouseFetch = window.fetch.bind(window);
         window.fetch = async function(input, init) {
@@ -2420,6 +2426,9 @@
         }
         async function initApp() {
             setupViewportKeyboardHandler();
+            if (window.location.protocol === 'https:' && window.location.hostname === 'andiandrianto.github.io') {
+                ensureDefaultWorkerUrl();
+            }
             try { const sp = JSON.parse(localStorage.getItem(STORAGE_KEY_PRODUCTS) || 'null'); products = Array.isArray(sp) && sp.length > 0 ? sp : [...SAMPLE_PRODUCTS]; } catch (e) { products = [...SAMPLE_PRODUCTS]; }
             try { const sr = JSON.parse(localStorage.getItem(STORAGE_KEY_REQUESTS) || 'null'); requests = Array.isArray(sr) && sr.length > 0 ? sr : [...SAMPLE_REQUESTS]; } catch (e) { requests = [...SAMPLE_REQUESTS]; }
             try {
