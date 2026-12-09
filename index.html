@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KFI - General Warehouse</title>
+    <title>Admin Panel — Sistem Manajemen Inventaris</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -85,6 +85,11 @@
             <span class="hidden sm:inline">Lihat Keranjang</span>
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </span>
+    </button>
+    <button type="button" id="back-to-top-btn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+        aria-label="Kembali ke atas" title="Kembali ke atas"
+        class="hidden fixed bottom-24 right-4 z-[44] flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-300/50 transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 cursor-pointer">
+        <i data-lucide="arrow-up" class="w-5 h-5"></i>
     </button>
 
     <div id="login-screen" class="min-h-screen bg-[#0c0e18] flex items-center justify-center p-4">
@@ -224,7 +229,12 @@
                 <div class="p-5 border-b border-slate-800/80">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
-                            <span class="text-2xl">📦</span>
+                        <button type="button" id="sidebar-profile-photo-button" onclick="openCurrentUserProfilePhoto()"
+                            aria-label="Lihat foto profil" title="Lihat foto profil"
+                            class="relative w-9 h-9 rounded-full border border-slate-600 bg-slate-800 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                                <img id="sidebar-profile-photo" alt="Foto profil" class="hidden w-full h-full object-cover">
+                                <span id="sidebar-profile-placeholder" class="text-xl">📦</span>
+                        </button>
                             <span id="sidebar-role-title" class="text-lg font-extrabold text-white tracking-tight">Admin</span>
                         </div>
                         <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-400 hover:text-white">
@@ -275,6 +285,10 @@
                         class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-sidebar-hover hover:text-white transition">
                         <span class="text-base">✉️</span><span>Kirim Pesan</span>
                         <span id="sidebar-unread-msg-badge" class="hidden ml-auto px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500 text-white">0</span>
+                    </button>
+                    <button type="button" data-nav="account" onclick="switchView('account')"
+                        class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-sidebar-hover hover:text-white transition">
+                        <span class="text-base">👤</span><span>Akun Pengguna</span>
                     </button>
                     <div class="pt-4">
                         <button type="button" onclick="handleLogoutClick()"
@@ -602,6 +616,7 @@
                             <table class="w-full text-left border-collapse">
                                 <thead>
                                     <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3.5 px-4 text-center">Foto</th>
                                         <th class="py-3.5 px-4">Username</th>
                                         <th class="py-3.5 px-4">Nama Lengkap</th>
                                         <th class="py-3.5 px-4">Email</th>
@@ -615,6 +630,93 @@
                                 <tbody id="users-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                             </table>
                         </div>
+                    </div>
+                </section>
+
+                <section id="view-account" class="hidden space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                        <div class="flex items-center gap-3">
+                            <button type="button" onclick="document.getElementById('account-profile-photo-input').click()"
+                                aria-label="Ambil foto profil" title="Ambil foto profil"
+                                class="relative w-16 h-16 shrink-0 rounded-full border-2 border-indigo-100 bg-indigo-50 text-indigo-600 flex items-center justify-center overflow-hidden hover:border-indigo-400 transition cursor-pointer">
+                                <img id="account-profile-photo" alt="Foto profil" class="hidden w-full h-full object-cover">
+                                <span id="account-profile-photo-placeholder" class="flex items-center justify-center"><i data-lucide="camera" class="w-6 h-6"></i></span>
+                                <span class="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-indigo-600 text-white border-2 border-white flex items-center justify-center">
+                                    <i data-lucide="camera" class="w-3 h-3"></i>
+                                </span>
+                            </button>
+                            <input type="file" id="account-profile-photo-input" accept="image/*" capture="user"
+                                onchange="handleAccountProfilePhotoUpload(event)" class="hidden">
+                            <div>
+                                <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2"><span>👤</span><span>Akun Pengguna</span></h2>
+                                <p class="text-xs text-slate-500 mt-1">Informasi profil dan keamanan akun yang sedang digunakan</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
+                        <div class="flex items-center gap-3 mb-5">
+                            <span class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                <i data-lucide="user-round" class="w-5 h-5"></i>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-slate-800">Informasi Akun</h3>
+                                <p class="text-xs text-slate-500">Detail akun Anda</p>
+                            </div>
+                        </div>
+                        <div id="account-info-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
+                        <div class="flex items-center gap-3 mb-5">
+                            <span class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <i data-lucide="key-round" class="w-5 h-5"></i>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-slate-800">Ubah Password</h3>
+                                <p class="text-xs text-slate-500">Masukkan password saat ini dan password baru minimal 8 karakter</p>
+                            </div>
+                        </div>
+                        <form onsubmit="handleAccountPasswordChange(event)" class="max-w-xl space-y-4">
+                            <div>
+                                <label for="account-current-password" class="block text-xs font-semibold text-slate-700 mb-1">Password Saat Ini</label>
+                                <div class="relative">
+                                    <input type="password" id="account-current-password" required autocomplete="current-password"
+                                        class="w-full px-3 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <button type="button" onclick="togglePasswordVisibility('account-current-password', 'account-current-password-eye', 'account-current-password-toggle')"
+                                        id="account-current-password-toggle" aria-label="Tampilkan password" title="Tampilkan password"
+                                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-indigo-600">
+                                        <i id="account-current-password-eye" data-lucide="eye" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="account-new-password" class="block text-xs font-semibold text-slate-700 mb-1">Password Baru</label>
+                                <div class="relative">
+                                    <input type="password" id="account-new-password" required minlength="8" autocomplete="new-password"
+                                        class="w-full px-3 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <button type="button" onclick="togglePasswordVisibility('account-new-password', 'account-new-password-eye', 'account-new-password-toggle')"
+                                        id="account-new-password-toggle" aria-label="Tampilkan password" title="Tampilkan password"
+                                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-indigo-600">
+                                        <i id="account-new-password-eye" data-lucide="eye" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="account-confirm-password" class="block text-xs font-semibold text-slate-700 mb-1">Konfirmasi Password Baru</label>
+                                <div class="relative">
+                                    <input type="password" id="account-confirm-password" required minlength="8" autocomplete="new-password"
+                                        class="w-full px-3 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <button type="button" onclick="togglePasswordVisibility('account-confirm-password', 'account-confirm-password-eye', 'account-confirm-password-toggle')"
+                                        id="account-confirm-password-toggle" aria-label="Tampilkan password" title="Tampilkan password"
+                                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-indigo-600">
+                                        <i id="account-confirm-password-eye" data-lucide="eye" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="submit"
+                                class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold inline-flex items-center gap-2 shadow-2xs transition cursor-pointer">
+                                <i data-lucide="save" class="w-4 h-4"></i><span>Simpan Password Baru</span>
+                            </button>
+                        </form>
                     </div>
                 </section>
             </main>
@@ -1267,13 +1369,19 @@
         const DEFAULT_APPS_SCRIPT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyIEXPt7cvv3ustCrGa8wMfctpaDuvw89dDZPImjHy2wV9kHBprvonOXwbsO3NGCr4/exec';
 
         // ====== UTIL ======
-        function togglePasswordVisibility() {
-            const passInput = document.getElementById('login-password');
-            const eyeIcon = document.getElementById('password-eye-icon');
+        function togglePasswordVisibility(inputId = 'login-password', eyeIconId = 'password-eye-icon', buttonId = '') {
+            const passInput = document.getElementById(inputId);
+            const eyeIcon = document.getElementById(eyeIconId);
+            const toggleButton = buttonId ? document.getElementById(buttonId) : null;
             if (!passInput) return;
             const isHidden = passInput.type === 'password';
             passInput.type = isHidden ? 'text' : 'password';
             if (eyeIcon) { eyeIcon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye'); if (window.lucide) lucide.createIcons(); }
+            if (toggleButton) {
+                const label = isHidden ? 'Sembunyikan password' : 'Tampilkan password';
+                toggleButton.setAttribute('aria-label', label);
+                toggleButton.title = label;
+            }
         }
         function getSharedWebAppUrl() {
             try {
@@ -1599,7 +1707,10 @@
             const price = Math.max(0, parseSheetNumeric(normalized.price ?? normalized.harga, 0));
             const notes = String(normalized.keterangan ?? normalized.notes ?? normalized.deskripsi ?? (rawValues.length > 6 ? rawValues[6] : '') ?? 'No Description').trim() || 'No Description';
             const rawImage = String(normalized.image ?? normalized.gambar ?? normalized.foto ?? normalized.fotoproduk ?? (rawValues.length > 8 ? rawValues[8] : '') ?? '').trim();
-            const image = resolveProductImageUrl(rawImage, sku || name.slice(0, 8));
+            const imageList = getProductImageList(rawImage);
+            const image = imageList.length
+                ? serializeProductImages(imageList.map((url) => resolveProductImageUrl(url, sku || name.slice(0, 8))))
+                : resolveProductImageUrl(rawImage, sku || name.slice(0, 8));
             const id = String(normalized.id || sku || `sheet_p_${index + 1}`).trim();
             return { id, sku: sku || `SKU-${index + 1}`, name: name || sku, category, rack, stock, minStock, average, safetyStock, ospo, ospr, qtyPr, unit, price, notes, image };
         }
@@ -1641,7 +1752,17 @@
             const fullName = String(normalized.namalengkap ?? normalized.fullname ?? normalized.nama ?? username).trim() || username;
             const createdAt = formatDisplayDateTime(normalized.datecreated ?? normalized.createdat ?? normalized.dibuatpada ?? '');
             const lastLogin = formatDisplayDateTime(normalized.lastlogin ?? normalized.loginTerakhir ?? normalized.loginterakhir ?? '');
-            return { Username: username, Password: password, DemoPassword: '', Email: email, Role: role, SessionToken: sessionToken, SessionExpiry: sessionExpiry, Status: status, LockUntil: lockUntil, LoginAttempts: loginAttempts, FullName: fullName, CreatedAt: createdAt, LastLogin: lastLogin };
+            const profileImage = String(normalized.profileimage ?? normalized.fotoprofil ?? normalized.avatar ?? '').trim();
+            return { Username: username, Password: password, DemoPassword: '', Email: email, Role: role, SessionToken: sessionToken, SessionExpiry: sessionExpiry, Status: status, LockUntil: lockUntil, LoginAttempts: loginAttempts, FullName: fullName, CreatedAt: createdAt, LastLogin: lastLogin, ProfileImage: profileImage };
+        }
+        function preserveLocalProfileImages(mappedUsers) {
+            const localPhotos = new Map((Array.isArray(usersList) ? usersList : [])
+                .filter((user) => String(user.Username || '').trim() && String(user.ProfileImage || '').trim())
+                .map((user) => [String(user.Username).trim().toLowerCase(), String(user.ProfileImage).trim()]));
+            return mappedUsers.map((user) => {
+                const username = String(user.Username || '').trim().toLowerCase();
+                return { ...user, ProfileImage: String(user.ProfileImage || '').trim() || localPhotos.get(username) || '' };
+            });
         }
         function saveUsersToStorage() { try { localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(usersList)); } catch (e) { console.error(e); } }
         function saveProducts() {
@@ -1677,7 +1798,7 @@
             const tbody = document.getElementById('users-table-body');
             if (!tbody) return;
             if (!Array.isArray(usersList) || usersList.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-sm text-slate-400">Belum ada user terdaftar di sheet "${escapeHtml(USER_SHEET_NAME)}"</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-sm text-slate-400">Belum ada user terdaftar di sheet "${escapeHtml(USER_SHEET_NAME)}"</td></tr>`;
                 return;
             }
             tbody.innerHTML = usersList.map((u) => {
@@ -1685,7 +1806,17 @@
                 const isActive = String(u.Status || 'active').toLowerCase() === 'active';
                 const roleBadge = isAdmin ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-700';
                 const statusBadge = isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+                const profileImage = String(u.ProfileImage || '').trim();
+                const profilePhoto = profileImage
+                    ? `<button type="button" onclick="openUserProfilePhoto(this.dataset.username)" data-username="${escapeHtml(u.Username)}" aria-label="Lihat foto profil ${escapeHtml(u.Username)}" title="Lihat foto profil"
+                        class="w-10 h-10 rounded-full overflow-hidden border border-slate-200 bg-slate-100 inline-flex items-center justify-center cursor-pointer">
+                        <img src="${escapeHtml(profileImage)}" alt="Foto profil ${escapeHtml(u.Username)}" class="w-full h-full object-cover"
+                            onerror="this.closest('button').disabled=true; this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden')">
+                        <span class="hidden text-lg">👤</span>
+                    </button>`
+                    : `<span class="w-10 h-10 rounded-full border border-slate-200 bg-slate-100 inline-flex items-center justify-center text-lg" title="Belum ada foto profil">👤</span>`;
                 return `<tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-2.5 px-4 text-center">${profilePhoto}</td>
                     <td class="py-3.5 px-4 font-extrabold text-slate-800">${escapeHtml(u.Username)}</td>
                     <td class="py-3.5 px-4 font-semibold text-slate-700">${escapeHtml(u.FullName || u.Username)}</td>
                     <td class="py-3.5 px-4 text-xs text-slate-600">${escapeHtml(u.Email || '-')}</td>
@@ -1701,6 +1832,185 @@
                     </td>
                 </tr>`;
             }).join('');
+        }
+        function renderProfilePhoto(imageId, placeholderId, profileImage) {
+            const image = document.getElementById(imageId);
+            const placeholder = document.getElementById(placeholderId);
+            if (!image || !placeholder) return;
+            image.onerror = () => {
+                image.onerror = null;
+                image.removeAttribute('src');
+                image.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+            };
+            if (profileImage) {
+                image.src = profileImage;
+                image.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+            } else {
+                image.removeAttribute('src');
+                image.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+            }
+        }
+        function openCurrentUserProfilePhoto() {
+            const profileImage = String(currentUser?.ProfileImage || '').trim();
+            if (!profileImage) return;
+            const name = String(currentUser.FullName || currentUser.Username || 'Foto Profil').trim();
+            openZoomForProduct('', profileImage, `${name} - Foto Profil`);
+        }
+        function openUserProfilePhoto(username) {
+            const user = usersList.find((candidate) => String(candidate.Username || '').trim().toLowerCase() === String(username || '').trim().toLowerCase());
+            const profileImage = String(user?.ProfileImage || '').trim();
+            if (!user || !profileImage) return;
+            openZoomForProduct('', profileImage, `${user.FullName || user.Username} - Foto Profil`);
+        }
+        function renderAccountPage() {
+            const grid = document.getElementById('account-info-grid');
+            if (!grid) return;
+            const username = String(currentUser?.Username || '').trim();
+            const account = usersList.find((user) => String(user.Username || '').trim().toLowerCase() === username.toLowerCase()) || currentUser;
+            if (!account) {
+                grid.innerHTML = `<p class="text-sm text-slate-400">Informasi akun tidak tersedia.</p>`;
+                return;
+            }
+            const photoUrl = String(account.ProfileImage || '').trim();
+            renderProfilePhoto('account-profile-photo', 'account-profile-photo-placeholder', photoUrl);
+            renderProfilePhoto('sidebar-profile-photo', 'sidebar-profile-placeholder', photoUrl);
+            const sidebarPhotoButton = document.getElementById('sidebar-profile-photo-button');
+            if (sidebarPhotoButton) {
+                sidebarPhotoButton.disabled = !photoUrl;
+                sidebarPhotoButton.classList.toggle('cursor-pointer', Boolean(photoUrl));
+                sidebarPhotoButton.classList.toggle('cursor-default', !photoUrl);
+            }
+            const isAdmin = String(account.Role || 'user').trim().toLowerCase() === 'admin';
+            const isActive = String(account.Status || 'active').trim().toLowerCase() === 'active';
+            const details = [
+                { label: 'Username', value: account.Username || '-' },
+                { label: 'Nama Lengkap', value: account.FullName || account.Username || '-' },
+                { label: 'Email', value: account.Email || '-' },
+                { label: 'Izin Akun', value: isAdmin ? 'Admin' : 'User' },
+                { label: 'Status', value: isActive ? 'Aktif' : String(account.Status || 'Tidak diketahui'), valueClass: isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' },
+                { label: 'Tanggal Dibuat', value: formatDisplayDateTime(account.CreatedAt) || '-' },
+                { label: 'Login Terakhir', value: formatDisplayDateTime(account.LastLogin) || '-' }
+            ];
+            grid.innerHTML = details.map((detail) => `
+                <div class="rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">${escapeHtml(detail.label)}</p>
+                <p class="mt-1 text-sm font-semibold text-slate-700">${detail.valueClass
+                    ? `<span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold ${detail.valueClass}">${escapeHtml(detail.value)}</span>`
+                    : escapeHtml(detail.value)}</p>
+                </div>
+            `).join('');
+        }
+        async function uploadAccountProfilePhotoToDrive(username, imageDataUrl) {
+            const webAppUrl = getSharedWebAppUrl();
+            if (!webAppUrl) throw new Error('URL penyimpanan bersama belum diatur');
+            const response = await fetch(webAppUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: 'uploadUserProfileImage', username, imageDataUrl })
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const result = await response.json();
+            if (result.success === false) throw new Error(result.error || 'Gagal menyimpan foto profil');
+            const profileImage = String(result.profileImage || '').trim();
+            if (!profileImage) throw new Error('Apps Script belum mendukung sinkronisasi foto profil. Deploy ulang Code.gs.');
+            return profileImage;
+        }
+        function handleAccountProfilePhotoUpload(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('Pilih file gambar untuk foto profil', 'error');
+                event.target.value = '';
+                return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                showToast('Ukuran foto profil maksimal 10 MB', 'error');
+                event.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onerror = () => showToast('Foto profil tidak dapat dibaca', 'error');
+            reader.onload = () => {
+                const image = new Image();
+                image.onerror = () => showToast('File tidak dapat diproses sebagai gambar', 'error');
+                image.onload = async () => {
+                    const maxDimension = 320;
+                    const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(image.width * scale));
+                    canvas.height = Math.max(1, Math.round(image.height * scale));
+                    const context = canvas.getContext('2d');
+                    if (!context) { showToast('Tidak dapat memproses foto profil di perangkat ini', 'error'); return; }
+                    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                    const profileImage = canvas.toDataURL('image/jpeg', 0.8);
+                    const userRecord = usersList.find((user) => String(user.Username || '').trim().toLowerCase() === String(currentUser?.Username || '').trim().toLowerCase());
+                    if (!userRecord) { showToast('Data akun tidak ditemukan', 'error'); return; }
+                    userRecord.ProfileImage = profileImage;
+                    currentUser = { ...currentUser, ProfileImage: profileImage };
+                    saveUsersToStorage();
+                    renderAccountPage();
+                    try {
+                        const sharedProfileImage = await uploadAccountProfilePhotoToDrive(userRecord.Username, profileImage);
+                        userRecord.ProfileImage = sharedProfileImage;
+                        currentUser = { ...currentUser, ProfileImage: sharedProfileImage };
+                        saveUsersToStorage();
+                        renderAccountPage();
+                        showToast('Foto profil disimpan di Google Drive dan sheet User', 'success');
+                    } catch (error) {
+                        console.warn('Gagal menyinkronkan foto profil:', error);
+                        showToast(`Foto profil hanya tersimpan di perangkat ini: ${error.message || 'gagal sinkronisasi'}`, 'error');
+                    }
+                };
+                image.src = String(reader.result || '');
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+        async function handleAccountPasswordChange(event) {
+            event.preventDefault();
+            if (!currentUser) { showToast('Silakan login kembali untuk mengubah password', 'error'); return; }
+            const currentPassword = (document.getElementById('account-current-password')?.value || '').trim();
+            const newPassword = (document.getElementById('account-new-password')?.value || '').trim();
+            const confirmPassword = (document.getElementById('account-confirm-password')?.value || '').trim();
+            if (!currentPassword || !newPassword || !confirmPassword) { showToast('Semua kolom password wajib diisi', 'error'); return; }
+            if (newPassword.length < 8) { showToast('Password baru minimal 8 karakter', 'error'); return; }
+            if (newPassword !== confirmPassword) { showToast('Konfirmasi password baru tidak cocok', 'error'); return; }
+            if (newPassword === currentPassword) { showToast('Password baru harus berbeda dari password saat ini', 'error'); return; }
+            const userRecord = usersList.find((user) => String(user.Username || '').trim().toLowerCase() === String(currentUser.Username || '').trim().toLowerCase());
+            if (!userRecord) { showToast('Data akun tidak ditemukan. Sinkronkan akun lalu coba lagi.', 'error'); return; }
+            let hashedPassword = '';
+            try {
+                if (!(await isUserPasswordValid(userRecord, currentPassword))) { showToast('Password saat ini tidak sesuai', 'error'); return; }
+                hashedPassword = await sha256Hex(newPassword);
+            } catch (error) {
+                console.error('Gagal memverifikasi atau mengamankan password:', error);
+                showToast('Gagal memproses password. Silakan coba lagi.', 'error');
+                return;
+            }
+            userRecord.Password = hashedPassword;
+            userRecord.DemoPassword = '';
+            userRecord.FallbackPasswords = [];
+            currentUser = { ...userRecord };
+            saveUsersToStorage();
+            renderAccountPage();
+            const form = event.currentTarget;
+            if (form) form.reset();
+            const webAppUrl = getSharedWebAppUrl();
+            const synced = await pushUserToSpreadsheet({
+                username: userRecord.Username,
+                fullName: userRecord.FullName || '',
+                email: userRecord.Email || '',
+                role: userRecord.Role || 'user',
+                status: userRecord.Status || 'active',
+                password: newPassword,
+                createdAt: userRecord.CreatedAt || '',
+                lastLogin: userRecord.LastLogin || ''
+            });
+            if (synced) showToast('Password berhasil diubah dan disinkronkan', 'success');
+            else if (!webAppUrl) showToast('Password diubah di perangkat ini, tetapi belum tersinkron ke sheet User', 'error');
         }
         function openUserFormModal(existingUsername = null) {
             const modal = document.getElementById('user-form-modal');
@@ -1769,7 +2079,7 @@
             const hashedPass = rawPassword ? await sha256Hex(rawPassword) : '';
             const createdAt = idx !== -1 && usersList[idx].CreatedAt ? formatDisplayDateTime(usersList[idx].CreatedAt) : getFormattedNow();
             const lastLogin = idx !== -1 && usersList[idx].LastLogin ? formatDisplayDateTime(usersList[idx].LastLogin) : '';
-            const updatedUser = { Username: username, Password: hashedPass || (idx !== -1 ? usersList[idx].Password : ''), DemoPassword: '', Email: email, Role: role, SessionToken: idx !== -1 ? usersList[idx].SessionToken : '', SessionExpiry: idx !== -1 ? usersList[idx].SessionExpiry : '', Status: status, LockUntil: '', LoginAttempts: 0, FullName: fullName, CreatedAt: createdAt, LastLogin: lastLogin };
+            const updatedUser = { Username: username, Password: hashedPass || (idx !== -1 ? usersList[idx].Password : ''), DemoPassword: '', Email: email, Role: role, SessionToken: idx !== -1 ? usersList[idx].SessionToken : '', SessionExpiry: idx !== -1 ? usersList[idx].SessionExpiry : '', Status: status, LockUntil: '', LoginAttempts: 0, FullName: fullName, CreatedAt: createdAt, LastLogin: lastLogin, ProfileImage: idx !== -1 ? usersList[idx].ProfileImage || '' : '' };
             if (idx !== -1) usersList[idx] = updatedUser; else usersList.push(updatedUser);
             saveUsersToStorage(); closeUserFormModal(); renderUsersTable();
             const synced = await pushUserToSpreadsheet({ username, fullName, email, role, status, password: rawPassword || '', createdAt, lastLogin });
@@ -1795,7 +2105,7 @@
                     if (res.ok) {
                         const payload = await res.json();
                         const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
-                        const mapped = rows.map((r) => mapSheetRowToUser(r)).filter(Boolean);
+                        const mapped = preserveLocalProfileImages(rows.map((r) => mapSheetRowToUser(r)).filter(Boolean));
                         if (mapped.length > 0) { usersList = mapped; saveUsersToStorage(); renderUsersTable(); if (notify) showToast(`Data user disinkronkan dari sheet "${USER_SHEET_NAME}" (${mapped.length} user)`, 'success'); return true; }
                     }
                 } catch (e) { console.warn('Gagal memuat daftar user via Web App:', e); }
@@ -1808,11 +2118,11 @@
                 const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
                 if (lines.length < 2) { if (notify) showToast(`Sheet "${USER_SHEET_NAME}" kosong`, 'error'); return false; }
                 const headers = parseCsvLine(lines[0]).map((h) => h.trim());
-                const mapped = lines.slice(1).map((line) => {
+                const mapped = preserveLocalProfileImages(lines.slice(1).map((line) => {
                     const vals = parseCsvLine(line); const rowObj = {};
                     headers.forEach((h, i) => { rowObj[h] = vals[i] ?? ''; });
                     return mapSheetRowToUser(rowObj);
-                }).filter(Boolean);
+                }).filter(Boolean));
                 if (mapped.length > 0) { usersList = mapped; saveUsersToStorage(); renderUsersTable(); if (notify) showToast(`Data user dimuat dari sheet "${USER_SHEET_NAME}" (${mapped.length} user)`, 'success'); return true; }
             } catch (err) { console.warn('Gagal memuat daftar user via CSV:', err); }
             if (notify) showToast(`Menggunakan data user tersimpan (${usersList.length} user)`, 'success');
@@ -2022,6 +2332,21 @@
             const dashboardAddProductShortcut = document.querySelector('#view-dashboard button[onclick="openProductModal()"]');
             if (dashboardAddProductShortcut) { dashboardAddProductShortcut.disabled = !isAdmin; dashboardAddProductShortcut.classList.toggle('opacity-45', !isAdmin); dashboardAddProductShortcut.classList.toggle('cursor-not-allowed', !isAdmin); dashboardAddProductShortcut.classList.toggle('pointer-events-none', !isAdmin); }
         }
+        async function isUserPasswordValid(userRecord, password, hashedInput = '') {
+            const storedPass = String(userRecord.Password || '').trim();
+            const sampleUser = SAMPLE_USERS.find((sample) => String(sample.Username || '').trim().toLowerCase() === String(userRecord.Username || '').trim().toLowerCase());
+            const demoPass = String(userRecord.DemoPassword || (!storedPass ? sampleUser?.DemoPassword : '') || '').trim();
+            const fallbackPasses = Array.isArray(userRecord.FallbackPasswords)
+                ? userRecord.FallbackPasswords
+                : (!storedPass ? sampleUser?.FallbackPasswords || [] : []);
+            const passwordHash = String(hashedInput || await sha256Hex(password)).toLowerCase();
+            const storedPassLower = storedPass.toLowerCase();
+            return Boolean(
+                (storedPass && (password === storedPass || password.toLowerCase() === storedPassLower || passwordHash === storedPassLower)) ||
+                (demoPass && (password === demoPass || password.toLowerCase() === demoPass.toLowerCase())) ||
+                fallbackPasses.some((fallback) => String(fallback || '').trim() === password || String(fallback || '').trim().toLowerCase() === password.toLowerCase())
+            );
+        }
         async function handleWarehouseLogin(event) {
             if (event) event.preventDefault();
             const usernameInput = document.getElementById('login-username');
@@ -2042,13 +2367,7 @@
                 const lockDate = parseDateFlexible(userRecord.LockUntil);
                 if (lockDate && lockDate.getTime() > Date.now()) { setLoginLoadingState(false); showToast(`Akun terkunci hingga ${userRecord.LockUntil}`, 'error'); return; }
                 const hashedInput = (await sha256Hex(password)).toLowerCase();
-                const storedPass = String(userRecord.Password || '').trim();
-                const storedPassLower = storedPass.toLowerCase();
-                const sampleUser = SAMPLE_USERS.find((s) => String(s.Username || '').trim().toLowerCase() === String(userRecord.Username || '').trim().toLowerCase());
-                const demoPass = String(userRecord.DemoPassword || sampleUser?.DemoPassword || '').trim();
-                const fallbackPasses = Array.isArray(userRecord.FallbackPasswords) ? userRecord.FallbackPasswords : (sampleUser?.FallbackPasswords || []);
-                const matchesFallback = fallbackPasses.some((fp) => String(fp || '').trim() === password || String(fp || '').trim().toLowerCase() === password.toLowerCase());
-                const isValid = (storedPass && (password === storedPass || password.toLowerCase() === storedPassLower || hashedInput === storedPassLower)) || (demoPass && (password === demoPass || password.toLowerCase() === demoPass.toLowerCase())) || matchesFallback;
+                const isValid = await isUserPasswordValid(userRecord, password, hashedInput);
                 if (!isValid) {
                     userRecord.LoginAttempts = (Number(userRecord.LoginAttempts) || 0) + 1;
                     if (userRecord.LoginAttempts >= 5) { const unlockAt = new Date(Date.now() + 15 * 60 * 1000); userRecord.LockUntil = unlockAt.toISOString(); userRecord.LoginAttempts = 0; saveUsersToStorage(); setLoginLoadingState(false); showToast('Terlalu banyak percobaan gagal. Akun dikunci selama 15 menit.', 'error'); return; }
@@ -2157,7 +2476,7 @@
             const adminOnlyViews = ['opname', 'users'];
             if (adminOnlyViews.includes(viewName) && !isCurrentUserAdmin()) { showToast('Akses menu ini dibatasi untuk role admin', 'error'); viewName = 'dashboard'; }
             activeView = viewName;
-            const views = ['dashboard', 'catalog', 'opname', 'requests', 'users'];
+            const views = ['dashboard', 'catalog', 'opname', 'requests', 'users', 'account'];
             views.forEach((v) => { const section = document.getElementById(`view-${v}`); if (section) section.classList.toggle('hidden', v !== viewName); });
             document.querySelectorAll('.nav-item').forEach((btn) => {
                 const isTarget = btn.getAttribute('data-nav') === viewName;
@@ -2183,6 +2502,7 @@
             renderOpnameTable();
             renderRequestsTable();
             renderUsersTable();
+            renderAccountPage();
             renderUserMessagesList();
             updateCartBadge();
             if (window.lucide) lucide.createIcons();
@@ -3927,6 +4247,12 @@
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') closeActiveMessageRecipientDropdown();
         });
+        function updateBackToTopButton() {
+            const button = document.getElementById('back-to-top-btn');
+            if (button) button.classList.toggle('hidden', window.scrollY <= 0);
+        }
+        window.addEventListener('scroll', updateBackToTopButton, { passive: true });
+        updateBackToTopButton();
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
 </body>
