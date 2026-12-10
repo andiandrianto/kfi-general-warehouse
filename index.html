@@ -3197,7 +3197,9 @@
                 request.picName || request.createdBy || '',
                 request.usageType || 'Preventive',
                 Number(request.qty) || 1,
-                request.approvedQty !== undefined ? Number(request.approvedQty) : (Number(request.qty) || 1),
+                request.status === 'Approved'
+                    ? (request.approvedQty !== undefined ? Number(request.approvedQty) : (Number(request.qty) || 1))
+                    : '',
                 request.status || '',
                 request.notes || '',
                 request.createdBy || ''
