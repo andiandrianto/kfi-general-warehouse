@@ -708,16 +708,18 @@
                     </div>
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
+                            <table class="w-full min-w-[1180px] text-left border-collapse">
                                 <thead>
-                                    <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                        <th class="py-3.5 px-4">ID &amp; Tanggal</th>
-                                        <th class="py-3.5 px-4">Divisi / Cabang</th>
-                                        <th class="py-3.5 px-4">Barang &amp; Keterangan</th>
-                                        <th class="py-3.5 px-4 text-center">Qty Minta</th>
-                                        <th class="py-3.5 px-4 text-center">Qty Approve</th>
-                                        <th class="py-3.5 px-4 text-center">Status</th>
-                                        <th class="py-3.5 px-4 text-right">Aksi</th>
+                                    <tr class="bg-slate-50/95 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3.5 px-4 whitespace-nowrap">ID &amp; Tanggal</th>
+                                        <th class="py-3.5 px-4 whitespace-nowrap">Divisi / Cabang</th>
+                                        <th class="py-3.5 px-4 min-w-[260px]">Barang &amp; Keterangan</th>
+                                        <th class="py-3.5 px-4 whitespace-nowrap">PIC</th>
+                                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Qty Minta</th>
+                                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Qty Approve</th>
+                                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Status</th>
+                                        <th class="py-3.5 px-4 whitespace-nowrap">Jenis Pemakaian</th>
+                                        <th class="py-3.5 px-4 text-right whitespace-nowrap">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody id="requests-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -2082,7 +2084,9 @@
                 createdBy: String(normalized.dibuatoleh ?? normalized.createdby ?? normalized.username ?? normalized.user ?? '').trim(),
                 productId: String(normalized.productid ?? '').trim() || null,
                 productName: productName || 'Barang', qty, approvedQty,
-                notes: String(normalized.keterangan ?? normalized.notes ?? '').trim(), status
+                notes: String(normalized.keterangan ?? normalized.notes ?? '').trim(),
+                usageType: String(normalized.jenispemakaian ?? normalized.usagetype ?? 'Preventive').trim() || 'Preventive',
+                status
             };
         }
         function mapSheetRowToUser(rawObj) {
@@ -3456,12 +3460,19 @@
             const baseRequests = getRoleFilteredRequests();
             const filtered = baseRequests.filter((r) => statusFilter === 'ALL' || r.status === statusFilter);
             const canApproveOrReject = isCurrentUserAdmin();
-            if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">Tidak ada data permintaan pada filter ini</td></tr>`; return; }
+            if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-sm text-slate-400">Tidak ada data permintaan pada filter ini</td></tr>`; return; }
             tbody.innerHTML = filtered.map((r) => {
                 const isPending = r.status === 'Pending';
                 const statusBadge = r.status === 'Approved' ? 'bg-emerald-100 text-emerald-700' : r.status === 'Rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800';
                 const approvedVal = r.approvedQty !== undefined ? r.approvedQty : r.qty;
-                return `<tr class="hover:bg-slate-50/80 transition">
+                const picName = String(r.picName || r.createdBy || '-').trim() || '-';
+                const usageType = String(r.usageType || 'Preventive').trim() || 'Preventive';
+                const usageBadge = usageType.toLowerCase() === 'corrective'
+                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    : usageType.toLowerCase() === 'improvement'
+                        ? 'bg-sky-50 text-sky-700 border-sky-200'
+                        : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+                return `<tr class="even:bg-slate-50/60 hover:bg-indigo-50 transition">
                     <td class="py-3.5 px-4"><div class="font-bold text-slate-800">${escapeHtml(r.id)}</div><div class="text-xs text-slate-400">${escapeHtml(formatDisplayDateTime(r.date))}</div></td>
                     <td class="py-3.5 px-4 font-semibold text-slate-700">${escapeHtml(r.division)}</td>
                     <td class="py-3.5 px-4">${(() => {
@@ -3472,12 +3483,18 @@
                                 class="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center overflow-hidden shrink-0 hover:ring-2 hover:ring-indigo-400 cursor-zoom-in transition">
                                 <img src="${escapeAttr(thumbSrc)}" alt="${escapeHtml(r.productName)}" referrerpolicy="no-referrer" loading="lazy" onerror="handleProductImgError(this, '${escapeAttr(matchedProd?.sku || 'REQ')}')" class="w-full h-full object-contain">
                             </button>
-                            <div class="min-w-0"><div class="font-bold text-slate-800">${escapeHtml(r.productName)}</div>${r.notes ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(r.notes)}</div>` : ''}</div>
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800">${escapeHtml(r.productName)}</div>
+                                <div class="mt-0.5 text-[11px] font-semibold text-indigo-600">Product ID: ${escapeHtml(r.productId || '-')}</div>
+                                ${r.notes ? `<div class="text-xs text-slate-400 mt-0.5 line-clamp-1">${escapeHtml(r.notes)}</div>` : ''}
+                            </div>
                         </div>`;
                     })()}</td>
+                    <td class="py-3.5 px-4"><div class="inline-flex items-center gap-2 max-w-[150px]"><span class="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">${escapeHtml(picName.charAt(0).toUpperCase())}</span><span class="font-semibold text-slate-700 truncate">${escapeHtml(picName)}</span></div></td>
                     <td class="py-3.5 px-4 text-center font-bold text-slate-700 tabular-nums">${Number(r.qty) || 1}</td>
                     <td class="py-3.5 px-4 text-center">${(isPending && canApproveOrReject) ? `<input type="number" id="approve-qty-${escapeAttr(r.id)}" min="0" value="${Number(approvedVal)}" onfocus="this.select()" onclick="this.select()" onchange="updateRequestApprovedQty('${escapeAttr(r.id)}', this.value)" class="w-20 px-2 py-1 text-center text-sm font-bold border border-indigo-200 bg-indigo-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">` : `<span class="font-extrabold text-slate-800 tabular-nums">${Number(approvedVal)}</span>`}</td>
                     <td class="py-3.5 px-4 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusBadge}">${escapeHtml(r.status)}</span></td>
+                    <td class="py-3.5 px-4"><span class="inline-flex px-2.5 py-1 rounded-lg border text-xs font-bold ${usageBadge}">${escapeHtml(usageType)}</span></td>
                     <td class="py-3.5 px-4 text-right">${isPending ? (canApproveOrReject ? `<div class="inline-flex items-center gap-1.5"><button type="button" onclick="processRequestStatus('${escapeAttr(r.id)}', 'Approved')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">Approve</button><button type="button" onclick="processRequestStatus('${escapeAttr(r.id)}', 'Rejected')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer">Reject</button></div>` : `<span class="text-xs font-medium text-amber-600">Menunggu Admin</span>`) : `<span class="text-xs text-slate-400">Selesai</span>`}</td>
                 </tr>`;
             }).join('');
