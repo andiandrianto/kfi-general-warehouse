@@ -2593,7 +2593,7 @@
                 usersList = mapped;
                 saveUsersToStorage();
                 renderUsersTable();
-                if (notify) showToast(`Data user disinkronkan dari sheet "${USER_SHEET_NAME}" (${mapped.length} user)`, 'success');
+                if (notify) showToast(`Data user disinkronkan (${mapped.length} user)`, 'success');
                 return true;
             } catch (error) {
                 console.warn('Gagal memuat daftar user melalui Cloudflare Worker:', error);
@@ -2797,7 +2797,7 @@
             refreshAllUI();
             switchView(activeView || 'dashboard');
             startAutoRefreshTimer();
-            if (showWelcome) showToast(`Selamat datang, ${displayUser} [${roleLabel}]!`, 'success');
+            if (showWelcome) showToast(`Selamat datang, ${displayUser}.`, 'success');
             if (window.lucide) lucide.createIcons();
         }
         function isCurrentUserAdmin() { return String(currentUser?.Role || '').trim().toLowerCase() === 'admin'; }
@@ -2962,7 +2962,7 @@
         }
         function switchView(viewName, requestStatusFilter = null) {
             const adminOnlyViews = ['opname', 'users'];
-            if (adminOnlyViews.includes(viewName) && !isCurrentUserAdmin()) { showToast('Akses menu ini dibatasi untuk role admin', 'error'); viewName = 'dashboard'; }
+            if (adminOnlyViews.includes(viewName) && !isCurrentUserAdmin()) { showToast('Akses menu dibatasi', 'error'); viewName = 'dashboard'; }
             activeView = viewName;
             const views = ['dashboard', 'catalog', 'opname', 'requests', 'users', 'account'];
             views.forEach((v) => { const section = document.getElementById(`view-${v}`); if (section) section.classList.toggle('hidden', v !== viewName); });
@@ -3089,8 +3089,8 @@
                 const payload = await res.json();
                 const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
                 const mapped = rows.map((row, idx) => mapSheetRowToRequest(row, idx)).filter(Boolean).reverse();
-                if (mapped.length > 0) { requests = mapped; saveRequests(); refreshAllUI(); if (notify) showToast(`Daftar permintaan disinkronkan dari sheet "${REQUESTS_SHEET_NAME}" (${mapped.length} baris)`, 'success'); return true; }
-                if (notify) showToast(`Sheet "${REQUESTS_SHEET_NAME}" masih kosong`, 'success');
+                if (mapped.length > 0) { requests = mapped; saveRequests(); refreshAllUI(); if (notify) showToast('Daftar permintaan telah diupdate', 'success'); return true; }
+                if (notify) showToast('Data permintaan masih kosong', 'success');
                 return false;
             } catch (err) { console.warn('Gagal menyinkronkan sheet Permintaan:', err); if (notify) showToast('Gagal memuat sheet "Permintaan" (pastikan Code.gs terbaru sudah di-deploy ulang)', 'error'); return false; }
         }
@@ -3104,7 +3104,7 @@
                 const result = await res.json().catch(() => ({}));
                 if (result.success === false) throw new Error(result.error || 'Gagal menulis ke sheet Permintaan');
                 return true;
-            } catch (err) { console.warn('Gagal mengirim permintaan ke Google Sheet:', err); showToast('Permintaan tersimpan lokal, namun gagal sinkron ke sheet "Permintaan"', 'error'); return false; }
+            } catch (err) { console.warn('Gagal mengirim permintaan ke Google Sheet:', err); showToast('Permintaan tersimpan lokal, namun gagal sinkron ke server', 'error'); return false; }
         }
         async function pushRequestStatusToSpreadsheet(targetReq, productSku = '') {
             const webAppUrl = getSharedWebAppUrl();
@@ -3142,7 +3142,7 @@
                     });
                     catalogCurrentPage = 1; opnameCurrentPage = 1;
                     saveProducts(); refreshAllUI();
-                    if (notify) showToast(`Katalog disinkronkan dari sheet "${SHEET_NAME}" (${sheetProducts.length} item)`, 'success');
+                    if (notify) showToast('Katalog telah diupdate', 'success');
                     return true;
                 }
                 if (notify) showToast(`Sheet "${SHEET_NAME}" kosong, menggunakan data katalog lokal`, 'error');
@@ -3407,7 +3407,7 @@
             if (notesInput) notesInput.value = '';
             saveRequests(); updateCartBadge(); closeCartDrawer(); refreshAllUI();
             const synced = await pushRequestsToSpreadsheet(createdRequests);
-            showToast(synced ? `${count} item permintaan berhasil diajukan & tersimpan ke sheet "${REQUESTS_SHEET_NAME}"` : `${count} item permintaan berhasil diajukan`, 'success');
+            showToast(synced ? `${count} item permintaan berhasil diajukan & tersimpan` : `${count} item permintaan berhasil diajukan`, 'success');
         }
         function openNonCodeRequestModal() {
             const modal = document.getElementById('non-code-modal');
@@ -3452,7 +3452,7 @@
             const newReq = { id: getNextRequestNumber(), date: getFormattedNow(), division, createdBy: currentUser?.Username || getCurrentOpnameActorName(), productId: prod.id, productName: prod.name, qty, approvedQty: qty, notes: '', status: 'Pending' };
             requests.unshift(newReq); saveRequests(); closeNewRequestModal(); refreshAllUI();
             const synced = await pushRequestsToSpreadsheet([newReq]);
-            showToast(synced ? `Permintaan ${prod.name} (${qty}) tersimpan ke sheet "${REQUESTS_SHEET_NAME}"` : `Permintaan ${prod.name} (${qty}) berhasil dibuat`, 'success');
+            showToast(synced ? `Permintaan ${prod.name} (${qty}) telah disimpan` : `Permintaan ${prod.name} (${qty}) berhasil dibuat`, 'success');
         }
         function updateRequestApprovedQty(reqId, val) { const req = requests.find((r) => r.id === reqId); if (!req) return; req.approvedQty = Math.max(0, parseInt(val, 10) || 0); saveRequests(); }
         function renderRequestsTable() {
@@ -4676,10 +4676,10 @@
                 clearMessageReplyContext();
                 closeMessageModal();
                 updateMessageNotificationsUI(false);
-                showToast(`Pesan tersimpan di Google Sheet dan terkirim ke ${recipients.length} user`, 'success');
+                showToast(`Pesan tersimpan di Database dan terkirim ke ${recipients.length} user`, 'success');
             } catch (err) {
                 console.error('Gagal menyimpan pesan ke Google Sheet:', err);
-                showToast(`Gagal menyimpan pesan ke Google Sheet: ${err.message || 'Kesalahan koneksi'}`, 'error');
+                showToast(`Gagal menyimpan pesan ke Database: ${err.message || 'Kesalahan koneksi'}`, 'error');
             } finally {
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalButtonContent; }
                 if (window.lucide) lucide.createIcons();
