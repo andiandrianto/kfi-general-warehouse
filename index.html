@@ -3746,29 +3746,10 @@
                 });
             });
 
-            const merged = new Map(messagesList.map((message) => [String(message.id), message]));
-            sheetMessages.forEach((sheetMessage, messageId) => {
-                const localMessage = merged.get(messageId);
-                if (!localMessage) {
-                    sheetMessage.target = sheetMessage.recipients.join(', ');
-                    merged.set(messageId, sheetMessage);
-                    return;
-                }
-                const recipients = [...(Array.isArray(localMessage.recipients) ? localMessage.recipients : [])];
-                sheetMessage.recipients.forEach((recipient) => {
-                    if (!recipients.some((existing) => existing.toLowerCase() === recipient.toLowerCase())) recipients.push(recipient);
-                });
-                merged.set(messageId, {
-                    ...localMessage,
-                    ...sheetMessage,
-                    recipients,
-                    target: recipients.join(', '),
-                    readBy: { ...(localMessage.readBy || {}), ...sheetMessage.readBy },
-                    recipientReadStates: { ...(localMessage.recipientReadStates || {}), ...sheetMessage.recipientReadStates },
-                    sheetMessageIdsByRecipient: { ...(localMessage.sheetMessageIdsByRecipient || {}), ...sheetMessage.sheetMessageIdsByRecipient }
-                });
+            sheetMessages.forEach((message) => {
+                message.target = message.recipients.join(', ');
             });
-            messagesList = [...merged.values()].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+            messagesList = [...sheetMessages.values()].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
             saveMessagesToStorage();
         }
         function setMessageReadStateForCurrentUser(msg, isRead) {
