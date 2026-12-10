@@ -716,10 +716,10 @@
                                         <th class="py-3.5 px-4 min-w-[260px]">Barang &amp; Keterangan</th>
                                         <th class="py-3.5 px-4 whitespace-nowrap">Nama/No. Mesin</th>
                                         <th class="py-3.5 px-4 whitespace-nowrap">PIC</th>
+                                        <th class="py-3.5 px-4 whitespace-nowrap">Jenis Pemakaian</th>
                                         <th class="py-3.5 px-4 text-center whitespace-nowrap">Qty Minta</th>
                                         <th class="py-3.5 px-4 text-center whitespace-nowrap">Qty Approve</th>
                                         <th class="py-3.5 px-4 text-center whitespace-nowrap">Status</th>
-                                        <th class="py-3.5 px-4 whitespace-nowrap">Jenis Pemakaian</th>
                                         <th class="py-3.5 px-4 text-right whitespace-nowrap">Aksi</th>
                                     </tr>
                                 </thead>
@@ -3488,17 +3488,17 @@
                             </button>
                             <div class="min-w-0">
                                 <div class="font-bold text-slate-800">${escapeHtml(r.productName)}</div>
-                                <div class="mt-0.5 text-[11px] font-semibold text-indigo-600">Product ID: ${escapeHtml(r.productId || '-')}</div>
+                                <div class="mt-0.5 text-[11px] font-semibold text-indigo-600">${escapeHtml(r.productId || '-')}</div>
                                 ${r.notes ? `<div class="text-xs text-slate-400 mt-0.5 line-clamp-1">${escapeHtml(r.notes)}</div>` : ''}
                             </div>
                         </div>`;
                     })()}</td>
                     <td class="py-3.5 px-4"><span class="font-semibold text-slate-700">${escapeHtml(machineName)}</span></td>
                     <td class="py-3.5 px-4"><div class="inline-flex items-center gap-2 max-w-[150px]"><span class="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">${escapeHtml(picName.charAt(0).toUpperCase())}</span><span class="font-semibold text-slate-700 truncate">${escapeHtml(picName)}</span></div></td>
+                    <td class="py-3.5 px-4"><span class="inline-flex px-2.5 py-1 rounded-lg border text-xs font-bold ${usageBadge}">${escapeHtml(usageType)}</span></td>
                     <td class="py-3.5 px-4 text-center font-bold text-slate-700 tabular-nums">${Number(r.qty) || 1}</td>
                     <td class="py-3.5 px-4 text-center">${(isPending && canApproveOrReject) ? `<input type="number" id="approve-qty-${escapeAttr(r.id)}" min="0" value="${Number(approvedVal)}" onfocus="this.select()" onclick="this.select()" onchange="updateRequestApprovedQty('${escapeAttr(r.id)}', this.value)" class="w-20 px-2 py-1 text-center text-sm font-bold border border-indigo-200 bg-indigo-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">` : `<span class="font-extrabold text-slate-800 tabular-nums">${Number(approvedVal)}</span>`}</td>
                     <td class="py-3.5 px-4 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusBadge}">${escapeHtml(r.status)}</span></td>
-                    <td class="py-3.5 px-4"><span class="inline-flex px-2.5 py-1 rounded-lg border text-xs font-bold ${usageBadge}">${escapeHtml(usageType)}</span></td>
                     <td class="py-3.5 px-4 text-right">${isPending ? (canApproveOrReject ? `<div class="inline-flex items-center gap-1.5"><button type="button" onclick="processRequestStatus('${escapeAttr(r.id)}', 'Approved')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">Approve</button><button type="button" onclick="processRequestStatus('${escapeAttr(r.id)}', 'Rejected')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer">Reject</button></div>` : `<span class="text-xs font-medium text-amber-600">Menunggu Admin</span>`) : `<span class="text-xs text-slate-400">Selesai</span>`}</td>
                 </tr>`;
             }).join('');
