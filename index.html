@@ -705,10 +705,10 @@
                                 <option value="CUSTOM">Custom Range</option>
                             </select>
                             <div id="request-export-custom-range" class="hidden flex items-center gap-1.5">
-                                <input type="date" id="request-export-start-date" onchange="validateRequestExportCustomRange()"
+                                <input type="date" id="request-export-start-date" onchange="handleRequestExportDateChange()"
                                     class="px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <span class="text-xs text-slate-400">-</span>
-                                <input type="date" id="request-export-end-date" onchange="validateRequestExportCustomRange()"
+                                <input type="date" id="request-export-end-date" onchange="handleRequestExportDateChange()"
                                     class="px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             </div>
                             <select id="filter-request-status" onchange="renderRequestsTable()"
@@ -3126,6 +3126,10 @@
             const customRange = document.getElementById('request-export-custom-range');
             if (customRange) customRange.classList.toggle('hidden', preset !== 'CUSTOM');
             if (preset === 'CUSTOM') validateRequestExportCustomRange();
+            renderRequestsTable();
+        }
+        function handleRequestExportDateChange() {
+            if (validateRequestExportCustomRange()) renderRequestsTable();
         }
         function validateRequestExportCustomRange() {
             const startInput = document.getElementById('request-export-start-date');
@@ -3598,7 +3602,13 @@
             if (!tbody) return;
             const statusFilter = document.getElementById('filter-request-status')?.value || 'ALL';
             const baseRequests = getRoleFilteredRequests();
-            const filtered = baseRequests.filter((r) => statusFilter === 'ALL' || r.status === statusFilter);
+            const range = getRequestExportDateRange();
+            const filtered = range ? baseRequests.filter((r) => {
+                const requestDate = parseDateFlexible(r.date);
+                if (!requestDate) return false;
+                const dateOnly = new Date(requestDate.getFullYear(), requestDate.getMonth(), requestDate.getDate());
+                return dateOnly >= range.start && dateOnly <= range.end && (statusFilter === 'ALL' || r.status === statusFilter);
+            }) : [];
             const canApproveOrReject = isCurrentUserAdmin();
             if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-sm text-slate-400">Tidak ada data permintaan pada filter ini</td></tr>`; return; }
             tbody.innerHTML = filtered.map((r) => {
