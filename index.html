@@ -2101,7 +2101,7 @@
                 date: String(normalized.tanggal ?? normalized.date ?? '').trim(),
                 division: String(normalized.divisicabang ?? normalized.divisi ?? normalized.division ?? 'General Warehouse').trim() || 'General Warehouse',
                 picName: String(normalized.pic ?? normalized.picname ?? '').trim(),
-                createdBy: String(normalized.dibuatoleh ?? normalized.createdby ?? normalized.username ?? normalized.user ?? '').trim(),
+                createdBy: String(normalized.usernamepembuat ?? normalized.requesterusername ?? normalized.dibuatoleh ?? normalized.createdby ?? normalized.username ?? normalized.user ?? '').trim(),
                 productId: String(normalized.productid ?? '').trim() || null,
                 productName: productName || 'Barang', qty, approvedQty,
                 notes: String(normalized.keterangan ?? normalized.notes ?? '').trim(),
@@ -3241,7 +3241,8 @@
             if (!webAppUrl || !Array.isArray(newRequestItems) || newRequestItems.length === 0) return false;
             try {
                 const actor = getCurrentOpnameActorName();
-                const res = await fetch(webAppUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'saveRequests', sheetId: SHEET_ID, sheetName: REQUESTS_SHEET_NAME, requests: newRequestItems.map((r) => ({ ...r, updatedBy: actor, updatedAt: getFormattedNow() })) }) });
+                const requesterUsername = String(currentUser?.Username || '').trim();
+                const res = await fetch(webAppUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'saveRequests', sheetId: SHEET_ID, sheetName: REQUESTS_SHEET_NAME, requests: newRequestItems.map((r) => ({ ...r, requesterUsername, createdByUsername: requesterUsername, updatedBy: actor, updatedAt: getFormattedNow() })) }) });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const result = await res.json().catch(() => ({}));
                 if (result.success === false) throw new Error(result.error || 'Gagal menulis ke sheet Permintaan');
