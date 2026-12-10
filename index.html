@@ -2086,6 +2086,7 @@
                 productName: productName || 'Barang', qty, approvedQty,
                 notes: String(normalized.keterangan ?? normalized.notes ?? '').trim(),
                 usageType: String(normalized.jenispemakaian ?? normalized.usagetype ?? 'Preventive').trim() || 'Preventive',
+                machineName: String(normalized.namanomesin ?? normalized.machinename ?? normalized.machine ?? '').trim(),
                 status
             };
         }
