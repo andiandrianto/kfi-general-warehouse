@@ -695,10 +695,30 @@
                             <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2"><span>📝</span><span>Daftar Permintaan</span></h2>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
+                            <label for="request-export-range" class="text-xs font-semibold text-slate-600">Range:</label>
+                            <select id="request-export-range" onchange="handleRequestExportRangeChange()"
+                                class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="LAST_30" selected>1 Bulan Sebelumnya</option>
+                                <option value="LAST_7">7 Hari Sebelumnya</option>
+                                <option value="THIS_MONTH">Bulan Ini</option>
+                                <option value="LAST_MONTH">Bulan Sebelumnya</option>
+                                <option value="CUSTOM">Custom Range</option>
+                            </select>
+                            <div id="request-export-custom-range" class="hidden flex items-center gap-1.5">
+                                <input type="date" id="request-export-start-date" onchange="validateRequestExportCustomRange()"
+                                    class="px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <span class="text-xs text-slate-400">-</span>
+                                <input type="date" id="request-export-end-date" onchange="validateRequestExportCustomRange()"
+                                    class="px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
                             <select id="filter-request-status" onchange="renderRequestsTable()"
                                 class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <option value="ALL">Semua Status</option><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option>
                             </select>
+                            <button type="button" onclick="exportRequestsToCSV()"
+                                class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Export CSV</span>
+                            </button>
                             <button type="button" onclick="syncRequestsFromSpreadsheet(true)"
                                 class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-600"></i><span>Sync</span>
@@ -2652,6 +2672,7 @@
         }
         async function initApp() {
             setupViewportKeyboardHandler();
+            initializeRequestExportRange();
             if (window.location.protocol === 'https:' && window.location.hostname === 'andiandrianto.github.io') {
                 ensureDefaultWorkerUrl();
             }
@@ -3076,6 +3097,122 @@
             const a = document.createElement('a'); a.href = url; a.download = `katalog_produk_${new Date().toISOString().slice(0, 10)}.csv`;
             document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
             showToast(`Data katalog (${products.length} item) berhasil diekspor`, 'success');
+        }
+        function formatRequestExportDate(date) {
+            const pad = (value) => String(value).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+        }
+        function addRequestExportDays(date, days) {
+            const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            result.setDate(result.getDate() + days);
+            return result;
+        }
+        function initializeRequestExportRange() {
+            const today = new Date();
+            const todayValue = formatRequestExportDate(today);
+            const startInput = document.getElementById('request-export-start-date');
+            const endInput = document.getElementById('request-export-end-date');
+            if (startInput) {
+                startInput.value = formatRequestExportDate(addRequestExportDays(today, -30));
+                startInput.max = todayValue;
+            }
+            if (endInput) {
+                endInput.value = todayValue;
+                endInput.max = todayValue;
+            }
+        }
+        function handleRequestExportRangeChange() {
+            const preset = document.getElementById('request-export-range')?.value || 'LAST_30';
+            const customRange = document.getElementById('request-export-custom-range');
+            if (customRange) customRange.classList.toggle('hidden', preset !== 'CUSTOM');
+            if (preset === 'CUSTOM') validateRequestExportCustomRange();
+        }
+        function validateRequestExportCustomRange() {
+            const startInput = document.getElementById('request-export-start-date');
+            const endInput = document.getElementById('request-export-end-date');
+            if (!startInput?.value || !endInput?.value) {
+                showToast('Pilih tanggal mulai dan tanggal akhir', 'error');
+                return false;
+            }
+            const start = new Date(`${startInput.value}T00:00:00`);
+            const end = new Date(`${endInput.value}T00:00:00`);
+            if (start > end) {
+                showToast('Tanggal mulai tidak boleh setelah tanggal akhir', 'error');
+                return false;
+            }
+            const rangeDays = Math.floor((Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 86400000) + 1;
+            if (rangeDays > 31) {
+                showToast('Range custom maksimal 1 bulan', 'error');
+                return false;
+            }
+            return true;
+        }
+        function getRequestExportDateRange() {
+            const preset = document.getElementById('request-export-range')?.value || 'LAST_30';
+            const today = new Date();
+            let start;
+            let end;
+            if (preset === 'CUSTOM') {
+                if (!validateRequestExportCustomRange()) return null;
+                const startInput = document.getElementById('request-export-start-date');
+                const endInput = document.getElementById('request-export-end-date');
+                start = new Date(`${startInput.value}T00:00:00`);
+                end = new Date(`${endInput.value}T00:00:00`);
+            } else if (preset === 'LAST_7') {
+                start = addRequestExportDays(today, -6);
+                end = addRequestExportDays(today, 0);
+            } else if (preset === 'THIS_MONTH') {
+                start = new Date(today.getFullYear(), today.getMonth(), 1);
+                end = addRequestExportDays(today, 0);
+            } else if (preset === 'LAST_MONTH') {
+                start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                end = new Date(today.getFullYear(), today.getMonth(), 0);
+            } else {
+                start = addRequestExportDays(today, -30);
+                end = addRequestExportDays(today, 0);
+            }
+            return { start, end };
+        }
+        function exportRequestsToCSV() {
+            const range = getRequestExportDateRange();
+            if (!range) return;
+            const filtered = getRoleFilteredRequests().filter((request) => {
+                const requestDate = parseDateFlexible(request.date);
+                if (!requestDate) return false;
+                const dateOnly = new Date(requestDate.getFullYear(), requestDate.getMonth(), requestDate.getDate());
+                return dateOnly >= range.start && dateOnly <= range.end;
+            });
+            if (filtered.length === 0) {
+                showToast('Tidak ada data permintaan pada range tanggal ini', 'error');
+                return;
+            }
+            const headers = ['ID', 'Tanggal', 'Divisi / Cabang', 'Barang', 'Kode Barang', 'Nama / No. Mesin', 'PIC', 'Jenis Pemakaian', 'Qty Req', 'Qty Approve', 'Status', 'Keterangan', 'Dibuat Oleh'];
+            const rows = filtered.map((request) => [
+                request.id || '',
+                formatDisplayDateTime(request.date),
+                request.division || '',
+                request.productName || '',
+                request.productId || '',
+                request.machineName || '',
+                request.picName || request.createdBy || '',
+                request.usageType || 'Preventive',
+                Number(request.qty) || 1,
+                request.approvedQty !== undefined ? Number(request.approvedQty) : (Number(request.qty) || 1),
+                request.status || '',
+                request.notes || '',
+                request.createdBy || ''
+            ]);
+            const csvContent = [headers, ...rows].map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob(['\ufeff', csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `daftar_permintaan_${formatRequestExportDate(range.start)}_${formatRequestExportDate(range.end)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast(`Data permintaan (${filtered.length} baris) berhasil diekspor ke CSV`, 'success');
         }
 
         async function syncRequestsFromSpreadsheet(notify = true) {
