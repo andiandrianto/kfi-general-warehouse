@@ -3680,16 +3680,23 @@
             if (rawTarget.toLowerCase().includes('semua user aktif')) return getActiveUsersForMessaging().map((u) => u.Username);
             return rawTarget.split(',').map((s) => s.trim()).filter(Boolean);
         }
+        function getCurrentUserMessageIdentityTokens() {
+            if (!currentUser) return [];
+            return [...new Set([currentUser.Username, currentUser.FullName].map((value) => String(value || '').trim().toLowerCase()).filter(Boolean))];
+        }
+        function isMessageSentByCurrentUser(msg) {
+            if (!msg) return false;
+            const sender = String(msg.senderUsername || msg.sender || msg.senderName || '').trim().toLowerCase();
+            return Boolean(sender && getCurrentUserMessageIdentityTokens().includes(sender));
+        }
         function isMessageForCurrentUser(msg) {
             if (!currentUser || !msg) return false;
-            const myUsername = String(currentUser.Username || '').trim().toLowerCase();
-            const myFullName = String(currentUser.FullName || '').trim().toLowerCase();
-            if (!myUsername && !myFullName) return false;
-            const sender = String(msg.senderUsername || msg.sender || '').trim().toLowerCase();
-            if (sender && (sender === myUsername || sender === myFullName)) return true;
+            const identities = getCurrentUserMessageIdentityTokens();
+            if (identities.length === 0) return false;
+            if (isMessageSentByCurrentUser(msg)) return true;
             const recipients = getMessageRecipientUsernames(msg).map((r) => r.toLowerCase());
             if (recipients.includes('semua user aktif') || recipients.includes('semua')) return true;
-            return recipients.some((r) => r === myUsername || (myFullName && r === myFullName));
+            return recipients.some((recipient) => identities.includes(recipient));
         }
         function getMessageReadStateForCurrentUser(msg) {
             const key = String(currentUser?.Username || 'default').trim().toLowerCase();
@@ -3768,8 +3775,7 @@
         }
         function getMessagesForCurrentUser() { return messagesList.filter((msg) => isMessageForCurrentUser(msg)).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); }
         function getUnreadMessagesForCurrentUser() {
-            const myUsername = String(currentUser?.Username || '').trim().toLowerCase();
-            return getMessagesForCurrentUser().filter((msg) => { const sender = String(msg.senderUsername || msg.sender || '').trim().toLowerCase(); if (sender === myUsername) return false; return !getMessageReadStateForCurrentUser(msg); });
+            return getMessagesForCurrentUser().filter((msg) => !isMessageSentByCurrentUser(msg) && !getMessageReadStateForCurrentUser(msg));
         }
         function updateMessageNotificationsUI(triggerIncomingAlert = false) {
             const unreadList = getUnreadMessagesForCurrentUser();
@@ -4595,8 +4601,11 @@
             const listEl = document.getElementById('user-messages-list');
             const summaryEl = document.getElementById('msg-read-summary-text');
             if (!listEl) return;
-            const myUsername = String(currentUser?.Username || '').trim().toLowerCase();
-            const userMsgs = getMessagesForCurrentUser().filter((m) => { const sender = String(m.senderUsername || m.sender || '').trim().toLowerCase(); return messageDirectionFilter === 'OUTBOX' ? sender === myUsername : sender !== myUsername; });
+            const userMsgs = getMessagesForCurrentUser().filter((message) =>
+                messageDirectionFilter === 'OUTBOX'
+                    ? isMessageSentByCurrentUser(message)
+                    : !isMessageSentByCurrentUser(message)
+            );
             if (summaryEl) summaryEl.textContent = `${userMsgs.length} pesan`;
             if (userMsgs.length === 0) { listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">Belum ada pesan pada tab ini</div>`; return; }
             listEl.innerHTML = userMsgs.map((m) => {
