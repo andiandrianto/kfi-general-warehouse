@@ -3686,17 +3686,20 @@
         }
         function isMessageSentByCurrentUser(msg) {
             if (!msg) return false;
-            const sender = String(msg.senderUsername || msg.sender || msg.senderName || '').trim().toLowerCase();
-            return Boolean(sender && getCurrentUserMessageIdentityTokens().includes(sender));
+            const identities = getCurrentUserMessageIdentityTokens();
+            const senderTokens = [msg.senderUsername, msg.sender, msg.senderName].map((value) => String(value || '').trim().toLowerCase()).filter(Boolean);
+            return senderTokens.some((sender) => identities.includes(sender));
         }
-        function isMessageForCurrentUser(msg) {
-            if (!currentUser || !msg) return false;
+        function isMessageAddressedToCurrentUser(msg) {
+            if (!msg) return false;
             const identities = getCurrentUserMessageIdentityTokens();
             if (identities.length === 0) return false;
-            if (isMessageSentByCurrentUser(msg)) return true;
-            const recipients = getMessageRecipientUsernames(msg).map((r) => r.toLowerCase());
+            const recipients = getMessageRecipientUsernames(msg).map((recipient) => recipient.toLowerCase());
             if (recipients.includes('semua user aktif') || recipients.includes('semua')) return true;
             return recipients.some((recipient) => identities.includes(recipient));
+        }
+        function isMessageForCurrentUser(msg) {
+            return isMessageSentByCurrentUser(msg) || isMessageAddressedToCurrentUser(msg);
         }
         function getMessageReadStateForCurrentUser(msg) {
             const key = String(currentUser?.Username || 'default').trim().toLowerCase();
@@ -4604,7 +4607,7 @@
             const userMsgs = getMessagesForCurrentUser().filter((message) =>
                 messageDirectionFilter === 'OUTBOX'
                     ? isMessageSentByCurrentUser(message)
-                    : !isMessageSentByCurrentUser(message)
+                    : isMessageAddressedToCurrentUser(message) && !isMessageSentByCurrentUser(message)
             );
             if (summaryEl) summaryEl.textContent = `${userMsgs.length} pesan`;
             if (userMsgs.length === 0) { listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">Belum ada pesan pada tab ini</div>`; return; }
