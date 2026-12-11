@@ -86,6 +86,13 @@
             transform: translateY(-2px);
             box-shadow: 0 10px 26px rgba(15, 23, 42, .08);
         }
+        .dashboard-panel {
+            transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+        }
+        .dashboard-panel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(15, 23, 42, .08);
+        }
         .dashboard-kpi { position: relative; overflow: hidden; }
         .dashboard-kpi::before {
             content: "";
@@ -115,9 +122,31 @@
             transform: translateY(-2px);
             box-shadow: 0 12px 30px rgba(15, 23, 42, .08);
         }
+        #opname-table-body tr,
+        #requests-table-body tr,
+        #users-table-body tr {
+            position: relative;
+            transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+        }
         #opname-table-body tr:hover,
         #requests-table-body tr:hover,
-        #users-table-body tr:hover { background: #f8fafc; }
+        #users-table-body tr:hover {
+            z-index: 1;
+            transform: translateY(-2px);
+            background: #f8fafc;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, .08);
+        }
+        #view-account > div:first-child,
+        .account-section,
+        #account-info-grid > div {
+            transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+        }
+        #view-account > div:first-child:hover,
+        .account-section:hover,
+        #account-info-grid > div:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(15, 23, 42, .08);
+        }
         button:focus-visible,
         input:focus-visible,
         select:focus-visible,
@@ -524,21 +553,21 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
+                        <div class="dashboard-panel bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
                             <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-5"><span>📊</span><span>Status Permintaan</span></h3>
                             <div id="request-status-bars" class="space-y-4"></div>
                         </div>
-                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
+                        <div class="dashboard-panel bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
                             <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3"><span>🏆</span><span>Top 5 Barang Diminta</span></h3>
                             <div id="top-requested-list" class="divide-y divide-slate-100"></div>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
+                        <div class="dashboard-panel bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
                             <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3"><span>⚠️</span><span>Stok Menipis</span></h3>
                             <div id="dashboard-low-stock-list" class="divide-y divide-slate-100 max-h-64 overflow-y-auto"></div>
                         </div>
-                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
+                        <div class="dashboard-panel bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
                             <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3"><span>🏢</span><span>Permintaan per Divisi/Cabang/Toko</span></h3>
                             <div id="division-requests-list" class="divide-y divide-slate-100 max-h-64 overflow-y-auto"></div>
                         </div>
