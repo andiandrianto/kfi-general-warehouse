@@ -628,9 +628,9 @@
                             <div class="lg:col-span-2 flex items-center justify-end gap-2">
                                 <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
                                     <button type="button" id="btn-view-list" onclick="setCatalogViewMode('list')" title="Tampilan List"
-                                        class="p-2 rounded-lg bg-white text-indigo-600 shadow-2xs transition cursor-pointer"><i data-lucide="list" class="w-4 h-4"></i></button>
+                                        class="p-2 rounded-lg text-slate-500 hover:text-slate-800 transition cursor-pointer"><i data-lucide="list" class="w-4 h-4"></i></button>
                                     <button type="button" id="btn-view-grid" onclick="setCatalogViewMode('grid')" title="Tampilan Grid"
-                                        class="p-2 rounded-lg text-slate-500 hover:text-slate-800 transition cursor-pointer"><i data-lucide="layout-grid" class="w-4 h-4"></i></button>
+                                        class="p-2 rounded-lg bg-white text-indigo-600 shadow-2xs transition cursor-pointer"><i data-lucide="layout-grid" class="w-4 h-4"></i></button>
                                 </div>
                             </div>
                         </div>
@@ -1932,7 +1932,7 @@
         let cartItems = [];
         let activeCategory = 'ALL';
         let activeView = 'dashboard';
-        let catalogViewMode = 'list';
+        let catalogViewMode = 'grid';
         let messageReadFilter = 'ALL';
         let messageDirectionFilter = 'INBOX';
         let lastNotifiedMessageIds = new Set();
