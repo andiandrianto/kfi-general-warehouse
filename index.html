@@ -203,8 +203,14 @@
         [role="dialog"]:not(.hidden) [data-popup-drag-handle] { touch-action: none; cursor: grab; user-select: none; }
         [role="dialog"]:not(.hidden) [data-popup-drag-handle]:active { cursor: grabbing; }
         #app-shell.has-floating-cart main { padding-bottom: 7rem; }
+        #back-to-top-btn {
+            bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 6rem);
+        }
         @media (max-width: 640px) {
             #app-shell.has-floating-cart main { padding-bottom: 8rem; }
+        }
+        @media (min-width: 640px) {
+            #back-to-top-btn { bottom: calc(1.25rem + 6rem); }
         }
     </style>
 </head>
@@ -235,7 +241,7 @@
     </button>
     <button type="button" id="back-to-top-btn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
         aria-label="Kembali ke atas" title="Kembali ke atas"
-        class="hidden fixed bottom-24 right-4 z-[44] flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-300/50 transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 cursor-pointer">
+        class="hidden fixed right-4 z-[44] flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-300/50 transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 cursor-pointer">
         <i data-lucide="arrow-up" class="w-5 h-5"></i>
     </button>
 
@@ -3414,7 +3420,10 @@
                 const averageVal = Math.ceil(Number(p.average) || 0);
                 const ospoVal = Number(p.ospo) || 0, osprVal = Number(p.ospr) || 0, qtyPrVal = Number(p.qtyPr) || 0;
                 const hasOutstandingOrder = ospoVal !== 0 || osprVal !== 0;
-                const cardSurfaceClass = hasOutstandingOrder ? 'bg-emerald-50 hover:border-emerald-400 border-emerald-200/80' : 'bg-white hover:border-indigo-300 border-slate-200/90';
+                const isInCart = cartItems.some((item) => item.productId === p.id);
+                const cardSurfaceClass = isInCart
+                    ? 'bg-indigo-50 hover:border-indigo-500 border-indigo-300'
+                    : hasOutstandingOrder ? 'bg-emerald-50 hover:border-emerald-400 border-emerald-200/80' : 'bg-white hover:border-indigo-300 border-slate-200/90';
                 const stockBadgeClass = stock === 0 ? 'bg-rose-100 text-rose-700 border-rose-200' : stock <= safetyStock ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-700 border-emerald-200';
                 const imgSrc = resolveProductImageUrl(p.image, p.sku);
                 const isGridView = catalogViewMode === 'grid';
@@ -3542,8 +3551,8 @@
             else showToast(`Qty PR ${prod.sku} (${nextQtyPr}) tersimpan lokal, gagal ke Sheet: ${syncRes.error}`, 'error');
         }
         function updateCartItemQty(index, newQty) { if (!cartItems[index]) return; cartItems[index].qty = Math.max(1, parseInt(newQty, 10) || 1); renderCartItems(); }
-        function removeCartItem(index) { cartItems.splice(index, 1); renderCartItems(); }
-        function clearCart() { cartItems = []; updateCartBadge(); renderCartItems(); closeCartDrawer(); showToast('Keranjang permintaan telah dikosongkan', 'success'); }
+        function removeCartItem(index) { cartItems.splice(index, 1); updateCartBadge(); renderCartItems(); renderCatalogTable(); }
+        function clearCart() { cartItems = []; updateCartBadge(); renderCartItems(); renderCatalogTable(); closeCartDrawer(); showToast('Keranjang permintaan telah dikosongkan', 'success'); }
         async function submitCartToRequests() {
             if (cartItems.length === 0) { showToast('Keranjang masih kosong, tambahkan barang terlebih dahulu', 'error'); return; }
             const picNameInput = document.getElementById('cart-pic-name-input');
@@ -3950,6 +3959,7 @@
             if (existing) { existing.qty += 1; if (!existing.image && prod.image) existing.image = prod.image; }
             else cartItems.push({ productId: prod.id, sku: prod.sku, name: prod.name, unit: prod.unit || 'PCS', image: prod.image || '', qty: 1 });
             updateCartBadge();
+            renderCatalogTable();
         }
         function openCartDrawer() {
             const modal = document.getElementById('cart-modal');
