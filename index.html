@@ -3441,7 +3441,7 @@
                         <div class="min-w-0 space-y-1">
                             <div class="text-[11px] font-bold tracking-wider uppercase text-slate-400">${escapeHtml(p.sku)}</div>
                             <button type="button" ${canOpenDetailPopup ? `onclick="openImageLightbox('${escapeAttr(p.id)}')"` : 'disabled aria-disabled="true" title="Detail barang hanya tersedia untuk role admin"'}
-                                class="text-left text-sm sm:text-base font-extrabold text-slate-900 ${canOpenDetailPopup ? 'hover:text-indigo-600 cursor-pointer' : 'cursor-default select-none'} transition line-clamp-1">${escapeHtml(p.name)}</button>
+                                class="text-left text-sm sm:text-base font-extrabold text-slate-900 ${canOpenDetailPopup ? 'hover:text-indigo-600 cursor-pointer' : 'cursor-default select-none'} transition ${isGridView ? 'whitespace-normal break-words' : 'line-clamp-1'}">${escapeHtml(p.name)}</button>
                             ${gridInfo}
                         </div>
                     </div>
