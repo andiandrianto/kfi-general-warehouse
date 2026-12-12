@@ -213,44 +213,33 @@
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <button type="button" id="floating-cart-btn" onclick="openCartDrawer()" aria-label="Buka Keranjang" title="Buka Keranjang"
-        class="hidden fixed right-[5.25rem] bottom-3 sm:right-[5.5rem] sm:bottom-5 z-[45] h-12 w-fit bg-transparent border-0 shadow-none flex items-center gap-2 text-left transition-all duration-200 cursor-pointer">
+        class="hidden fixed right-[5.25rem] bottom-3 sm:right-[5.5rem] sm:bottom-5 z-[45] h-12 w-12 bg-transparent border-0 shadow-none flex items-center justify-center transition-all duration-200 cursor-pointer">
         <span class="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-white flex items-center justify-center shadow-lg shadow-indigo-300/50 shrink-0">
             <i data-lucide="shopping-cart" class="w-5 h-5"></i>
             <span id="floating-cart-badge" class="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-500 text-white border-2 border-white text-[11px] font-extrabold inline-flex items-center justify-center tabular-nums shadow-sm">0</span>
         </span>
-        <span id="floating-cart-summary" aria-live="polite" class="whitespace-nowrap text-xs sm:text-sm font-extrabold text-slate-800 drop-shadow-sm">0 barang dalam keranjang</span>
     </button>
     <div id="floating-alert-column"
-        class="fixed right-4 bottom-3 sm:right-6 sm:bottom-5 z-[44] flex flex-col items-end gap-2">
+        class="fixed right-4 bottom-3 sm:right-6 sm:bottom-5 z-[44] flex flex-col-reverse items-end gap-2">
         <button type="button" id="back-to-top-btn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
             aria-label="Kembali ke atas" title="Kembali ke atas"
             class="hidden flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-300/50 transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 cursor-pointer">
             <i data-lucide="arrow-up" class="w-5 h-5"></i>
         </button>
-        <div id="floating-notification-stack" class="hidden flex flex-col items-end gap-0">
+        <div id="floating-notification-stack" class="hidden flex flex-col items-end gap-2">
             <button type="button" id="floating-pending-btn"
                 onclick="switchView('requests', 'Pending')"
                 aria-label="Buka permintaan pending" title="Buka permintaan pending"
-                class="hidden h-12 w-fit max-w-[calc(100vw-2rem)] items-center gap-2 rounded-t-2xl rounded-b-none border border-white/20 bg-gradient-to-r from-amber-500/90 via-orange-500/90 to-rose-500/90 px-3.5 text-white shadow-lg shadow-amber-300/40 backdrop-blur-md transition hover:-translate-y-0.5 hover:brightness-105 focus:outline-none focus:ring-4 focus:ring-amber-300/70 cursor-pointer">
-                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
-                    <i data-lucide="clipboard-list" class="w-4 h-4"></i>
-                </span>
-                <span class="text-left">
-                    <span class="block text-[10px] font-bold uppercase tracking-wide text-white/80">Permintaan pending</span>
-                    <span id="floating-pending-count" class="block text-sm font-extrabold tabular-nums">0</span>
-                </span>
+                class="hidden relative h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-amber-500/90 via-orange-500/90 to-rose-500/90 text-white shadow-lg shadow-amber-300/40 backdrop-blur-md transition hover:-translate-y-0.5 hover:brightness-105 focus:outline-none focus:ring-4 focus:ring-amber-300/70 cursor-pointer">
+                <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                <span id="floating-pending-count" class="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-amber-700 border-2 border-amber-500 text-[11px] font-extrabold inline-flex items-center justify-center tabular-nums shadow-sm">0</span>
             </button>
             <button type="button" id="floating-message-btn"
                 onclick="openMessageModal()"
                 aria-label="Buka pesan masuk" title="Buka pesan masuk"
-                class="hidden h-12 w-fit max-w-[calc(100vw-2rem)] items-center gap-2 rounded-b-2xl rounded-t-none border border-white/20 bg-gradient-to-r from-rose-500/90 via-pink-500/90 to-fuchsia-500/90 px-3.5 text-white shadow-lg shadow-rose-300/40 backdrop-blur-md transition hover:-translate-y-0.5 hover:brightness-105 focus:outline-none focus:ring-4 focus:ring-rose-300/70 cursor-pointer">
-                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
-                    <i data-lucide="mail" class="w-4 h-4"></i>
-                </span>
-                <span class="text-left">
-                    <span class="block text-[10px] font-bold uppercase tracking-wide text-white/80">Pesan masuk</span>
-                    <span id="floating-message-count" class="block text-sm font-extrabold tabular-nums">0</span>
-                </span>
+                class="hidden relative h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-rose-500/90 via-pink-500/90 to-fuchsia-500/90 text-white shadow-lg shadow-rose-300/40 backdrop-blur-md transition hover:-translate-y-0.5 hover:brightness-105 focus:outline-none focus:ring-4 focus:ring-rose-300/70 cursor-pointer">
+                <i data-lucide="mail" class="w-5 h-5"></i>
+                <span id="floating-message-count" class="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-rose-700 border-2 border-rose-500 text-[11px] font-extrabold inline-flex items-center justify-center tabular-nums shadow-sm">0</span>
             </button>
         </div>
     </div>
@@ -3085,14 +3074,10 @@
             if (pendingBtn) {
                 pendingBtn.classList.toggle('hidden', pendingCount === 0);
                 pendingBtn.classList.toggle('flex', pendingCount > 0);
-                pendingBtn.classList.toggle('rounded-b-none', unreadCount > 0);
-                pendingBtn.classList.toggle('rounded-b-2xl', unreadCount === 0);
             }
             if (messageBtn) {
                 messageBtn.classList.toggle('hidden', unreadCount === 0);
                 messageBtn.classList.toggle('flex', unreadCount > 0);
-                messageBtn.classList.toggle('rounded-t-none', pendingCount > 0);
-                messageBtn.classList.toggle('rounded-t-2xl', pendingCount === 0);
             }
             if (stack) stack.classList.toggle('hidden', pendingCount === 0 && unreadCount === 0);
             if (window.lucide) lucide.createIcons();
@@ -3517,12 +3502,10 @@
             const badge = document.getElementById('cart-badge-count'); if (badge) badge.textContent = String(count);
             const floatingBtn = document.getElementById('floating-cart-btn');
             const floatingBadge = document.getElementById('floating-cart-badge');
-            const floatingSummary = document.getElementById('floating-cart-summary');
             const appShell = document.getElementById('app-shell');
             const toastContainer = document.getElementById('toast-container');
             const showFloatingCart = isLoggedIn && count > 0;
             if (floatingBadge) floatingBadge.textContent = String(count);
-            if (floatingSummary) floatingSummary.textContent = `${count} barang dalam keranjang`;
             if (floatingBtn) floatingBtn.classList.toggle('hidden', !showFloatingCart);
             if (appShell) appShell.classList.toggle('has-floating-cart', showFloatingCart);
             if (toastContainer) {
