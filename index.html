@@ -49,6 +49,18 @@
                 right: calc(1.5rem + 3rem + 1rem);
             }
         }
+        #floating-alert-column {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: .5rem;
+        }
+        #floating-alert-column > * {
+            position: relative;
+            right: auto;
+            bottom: auto;
+            flex-shrink: 0;
+        }
         #admin-sidebar {
             background: linear-gradient(180deg, #171d2d 0%, #111827 100%);
             box-shadow: 12px 0 32px rgba(15, 23, 42, .12);
@@ -224,12 +236,7 @@
     <div id="toast-container" class="fixed bottom-4 z-50 flex flex-col gap-2 pointer-events-none px-4 sm:px-0"></div>
 
     <div id="floating-alert-column"
-        class="fixed right-4 bottom-3 sm:right-6 sm:bottom-5 z-[44] flex flex-col-reverse items-end gap-2">
-        <button type="button" id="back-to-top-btn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
-            aria-label="Kembali ke atas" title="Kembali ke atas"
-            class="hidden flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-300/50 transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 cursor-pointer">
-            <i data-lucide="arrow-up" class="w-5 h-5"></i>
-        </button>
+        class="fixed right-4 bottom-3 sm:right-6 sm:bottom-5 z-[44]">
         <div id="floating-notification-stack" class="hidden flex flex-col items-end gap-2">
             <button type="button" id="floating-pending-btn"
                 onclick="switchView('requests', 'Pending')"
@@ -252,6 +259,11 @@
                 <i data-lucide="shopping-cart" class="w-5 h-5"></i>
                 <span id="floating-cart-badge" class="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-500 text-white border-2 border-white text-[11px] font-extrabold inline-flex items-center justify-center tabular-nums shadow-sm">0</span>
             </span>
+        </button>
+        <button type="button" id="back-to-top-btn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+            aria-label="Kembali ke atas" title="Kembali ke atas"
+            class="hidden flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-300/50 transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 cursor-pointer">
+            <i data-lucide="arrow-up" class="w-5 h-5"></i>
         </button>
     </div>
 
@@ -4814,10 +4826,30 @@
             const readerUsername = String(currentUser?.Username || '').trim();
             const readerKey = readerUsername.toLowerCase();
             if (getMessageReadStateForCurrentUser(msg)) return;
+            const previousReadBy = msg.readBy ? { ...msg.readBy } : null;
+            const previousIsRead = msg.isRead;
+            const previousRecipientReadStates = msg.recipientReadStates
+                ? { ...msg.recipientReadStates }
+                : null;
+            const readAt = getFormattedNow();
             const sheetMessageId = msg.sheetMessageIdsByRecipient?.[readerKey];
+            setMessageReadStateForCurrentUser(msg, true);
+            if (!msg.recipientReadStates || typeof msg.recipientReadStates !== 'object') msg.recipientReadStates = {};
+            msg.recipientReadStates[readerKey] = { isRead: true, readAt };
+            saveMessagesToStorage();
+            updateMessageNotificationsUI(false);
+            renderUserMessagesList();
             if (msg.sheetSynced) {
                 if (!sheetMessageId) {
                     showToast('ID pesan untuk update status baca tidak ditemukan', 'error');
+                    if (previousReadBy) msg.readBy = previousReadBy;
+                    else delete msg.readBy;
+                    msg.isRead = previousIsRead;
+                    if (previousRecipientReadStates) msg.recipientReadStates = previousRecipientReadStates;
+                    else delete msg.recipientReadStates;
+                    saveMessagesToStorage();
+                    updateMessageNotificationsUI(false);
+                    renderUserMessagesList();
                     return;
                 }
                 try {
@@ -4830,7 +4862,7 @@
                             sheetName: MESSAGE_SHEET_NAME,
                             id: sheetMessageId,
                             readerUsername,
-                            readAt: getFormattedNow()
+                            readAt
                         })
                     });
                     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -4839,13 +4871,17 @@
                 } catch (err) {
                     console.error('Gagal memperbarui status baca pesan:', err);
                     showToast(`Status baca gagal disimpan: ${err.message || 'Kesalahan koneksi'}`, 'error');
+                    if (previousReadBy) msg.readBy = previousReadBy;
+                    else delete msg.readBy;
+                    msg.isRead = previousIsRead;
+                    if (previousRecipientReadStates) msg.recipientReadStates = previousRecipientReadStates;
+                    else delete msg.recipientReadStates;
+                    saveMessagesToStorage();
+                    updateMessageNotificationsUI(false);
+                    renderUserMessagesList();
                     return;
                 }
             }
-            setMessageReadStateForCurrentUser(msg, true);
-            if (!msg.recipientReadStates || typeof msg.recipientReadStates !== 'object') msg.recipientReadStates = {};
-            msg.recipientReadStates[readerKey] = { isRead: true, readAt: getFormattedNow() };
-            saveMessagesToStorage(); updateMessageNotificationsUI(false); renderUserMessagesList();
         }
         async function handleSendMessage(event) {
             event.preventDefault();
