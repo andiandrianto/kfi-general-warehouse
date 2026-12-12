@@ -2644,6 +2644,7 @@
             if (idx !== -1) usersList[idx] = updatedUser; else usersList.push(updatedUser);
             saveUsersToStorage(); closeUserFormModal(); renderUsersTable();
             const synced = await pushUserToSpreadsheet({ username, fullName, email, role, status, password: rawPassword || '', createdAt, lastLogin });
+            if (mode === 'create') await sendWelcomeMessageForNewUser(username);
             showToast(synced ? `User "${username}" disimpan ke sheet "${USER_SHEET_NAME}"` : `User "${username}" disimpan di perangkat ini`, 'success');
         }
         function confirmDeleteUser(username) {
@@ -2815,6 +2816,9 @@
                 await syncRequestsFromSpreadsheet(false);
                 await syncOpnameFromSpreadsheet(false);
                 await syncMessagesFromSpreadsheet(false);
+                if (String(currentUser?.Role || '').toLowerCase() !== 'admin') {
+                    await sendWelcomeMessageForNewUser(currentUser.Username);
+                }
             }
             if (window.lucide) lucide.createIcons();
         }
@@ -2952,6 +2956,9 @@
             await syncRequestsFromSpreadsheet(false);
             await syncOpnameFromSpreadsheet(false);
             await syncMessagesFromSpreadsheet(false);
+            if (String(currentUser?.Role || '').toLowerCase() !== 'admin') {
+                await sendWelcomeMessageForNewUser(currentUser.Username);
+            }
         }
         function openRegisterInfoModal() { openRegisterModal(); }
         function openRegisterModal() {
@@ -2977,6 +2984,7 @@
                 const result = await requestWorkerAuth('/auth/register', 'POST', { fullName, username, email, password });
                 closeRegisterModal();
                 await completeWarehouseLogin(result, false);
+                await sendWelcomeMessageForNewUser(username);
             } catch (error) {
                 setLoginLoadingState(false);
                 showToast(error.message || 'Pendaftaran akun gagal', 'error');
@@ -4952,6 +4960,80 @@
             } finally {
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalButtonContent; }
                 if (window.lucide) lucide.createIcons();
+            }
+        }
+        async function sendWelcomeMessageForNewUser(username) {
+                const recipient = String(username || '').trim();
+                if (!recipient) return false;
+                const webAppUrl = getSharedWebAppUrl();
+                if (!webAppUrl) {
+                    showToast('Pesan sambutan gagal dikirim: URL penyimpanan belum dikonfigurasi', 'error');
+                    return false;
+                }
+                const createdAt = getFormattedNow();
+                const messageId = `MSG-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+                const body = `Selamat datang @${recipient} di Aplikasi General Warehouse, kelola kebutuhan anda dengan General Warehouse melalui aplikasi ini.\nTerima Kasih.`;
+                const hasWelcomeMessage = messagesList.some((message) =>
+                    String(message.body || '') === body &&
+                    getMessageRecipientUsernames(message).some((target) =>
+                        String(target || '').trim().toLowerCase() === recipient.toLowerCase()
+                    )
+                );
+                if (hasWelcomeMessage) return true;
+                const sheetMessage = {
+                    id: messageId,
+                    createdAt,
+                    senderName: 'Admin GWH',
+                    target: recipient,
+                    body,
+                    readBy: '',
+                    senderUsername: 'admin_gwh',
+                    replyTo: '',
+                    readAt: '',
+                    readStatus: 'Unread'
+                };
+                try {
+                    const res = await fetch(webAppUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'saveMessages',
+                            sheetName: MESSAGE_SHEET_NAME,
+                            messages: [sheetMessage]
+                        })
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const result = await res.json();
+                    if (result.success !== true || Number(result.count) !== 1) {
+                        throw new Error(result.error || 'Pesan sambutan ditolak oleh Database');
+                    }
+                    const welcomeMessage = {
+                        id: messageId,
+                        senderUsername: 'admin_gwh',
+                        senderName: 'Admin GWH',
+                        recipients: [recipient],
+                        target: recipient,
+                        body,
+                        createdAt,
+                        replyTo: '',
+                        readBy: {},
+                        recipientReadStates: {
+                            [recipient.toLowerCase()]: { isRead: false, readAt: '' }
+                        },
+                        sheetMessageIdsByRecipient: {
+                            [recipient.toLowerCase()]: messageId
+                        },
+                        sheetSynced: true
+                    };
+                    messagesList.unshift(welcomeMessage);
+                    saveMessagesToStorage();
+                    updateMessageNotificationsUI(false);
+                    renderUserMessagesList();
+                    return true;
+                } catch (error) {
+                    console.error('Gagal mengirim pesan sambutan:', error);
+                    showToast(`Pesan sambutan gagal dikirim: ${error.message || 'Kesalahan koneksi'}`, 'error');
+                    return false;
             }
         }
         async function syncMessagesFromSpreadsheet(notify = false) {
