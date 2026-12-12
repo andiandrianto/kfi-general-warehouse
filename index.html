@@ -38,6 +38,17 @@
                 radial-gradient(circle at 100% 0%, rgba(99, 102, 241, .07), transparent 32rem),
                 #f4f6f9;
         }
+        #toast-container {
+            left: 1rem;
+            right: calc(1rem + 3rem + 1rem);
+            width: auto;
+            max-width: 24rem;
+        }
+        @media (min-width: 640px) {
+            #toast-container {
+                right: calc(1.5rem + 3rem + 1rem);
+            }
+        }
         #admin-sidebar {
             background: linear-gradient(180deg, #171d2d 0%, #111827 100%);
             box-shadow: 12px 0 32px rgba(15, 23, 42, .12);
@@ -210,15 +221,8 @@
 </head>
 <body class="bg-[#f4f6f9] text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-700">
 
-    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+    <div id="toast-container" class="fixed bottom-4 z-50 flex flex-col gap-2 pointer-events-none px-4 sm:px-0"></div>
 
-    <button type="button" id="floating-cart-btn" onclick="openCartDrawer()" aria-label="Buka Keranjang" title="Buka Keranjang"
-        class="hidden fixed right-[5.25rem] bottom-3 sm:right-[5.5rem] sm:bottom-5 z-[45] h-12 w-12 bg-transparent border-0 shadow-none flex items-center justify-center transition-all duration-200 cursor-pointer">
-        <span class="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-white flex items-center justify-center shadow-lg shadow-indigo-300/50 shrink-0">
-            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
-            <span id="floating-cart-badge" class="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-500 text-white border-2 border-white text-[11px] font-extrabold inline-flex items-center justify-center tabular-nums shadow-sm">0</span>
-        </span>
-    </button>
     <div id="floating-alert-column"
         class="fixed right-4 bottom-3 sm:right-6 sm:bottom-5 z-[44] flex flex-col-reverse items-end gap-2">
         <button type="button" id="back-to-top-btn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
@@ -242,6 +246,13 @@
                 <span id="floating-message-count" class="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-rose-700 border-2 border-rose-500 text-[11px] font-extrabold inline-flex items-center justify-center tabular-nums shadow-sm">0</span>
             </button>
         </div>
+        <button type="button" id="floating-cart-btn" onclick="openCartDrawer()" aria-label="Buka Keranjang" title="Buka Keranjang"
+            class="hidden h-12 w-12 bg-transparent border-0 shadow-none flex items-center justify-center transition-all duration-200 cursor-pointer">
+            <span class="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-white flex items-center justify-center shadow-lg shadow-indigo-300/50 shrink-0">
+                <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                <span id="floating-cart-badge" class="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-500 text-white border-2 border-white text-[11px] font-extrabold inline-flex items-center justify-center tabular-nums shadow-sm">0</span>
+            </span>
+        </button>
     </div>
 
     <div id="login-screen" class="min-h-screen bg-[#0c0e18] flex items-center justify-center p-4">
