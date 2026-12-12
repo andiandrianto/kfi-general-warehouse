@@ -404,8 +404,11 @@
                         <div class="pt-2 flex items-center justify-end gap-2">
                             <button type="button" onclick="closeRegisterModal()"
                                 class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">Batal</button>
-                            <button type="submit"
-                                class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white text-xs font-bold shadow-lg shadow-indigo-500/25 transition cursor-pointer">Daftar Akun</button>
+                            <button type="submit" id="register-submit-btn" aria-busy="false"
+                                class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white text-xs font-bold shadow-lg shadow-indigo-500/25 transition cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed">
+                                <span id="register-btn-spinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" aria-hidden="true"></span>
+                                <span id="register-btn-text">Daftar Akun</span>
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -2973,6 +2976,23 @@
             if (window.lucide) lucide.createIcons();
         }
         function closeRegisterModal() { const modal = document.getElementById('register-modal'); if (modal) modal.classList.add('hidden'); }
+        function setRegisterLoadingState(isLoading) {
+            const submitBtn = document.getElementById('register-submit-btn');
+            const spinner = document.getElementById('register-btn-spinner');
+            const btnText = document.getElementById('register-btn-text');
+            const form = document.getElementById('register-form');
+            if (submitBtn) {
+                submitBtn.disabled = Boolean(isLoading);
+                submitBtn.setAttribute('aria-busy', String(Boolean(isLoading)));
+            }
+            if (spinner) spinner.classList.toggle('hidden', !isLoading);
+            if (btnText) btnText.textContent = isLoading ? 'Menunggu verifikasi...' : 'Daftar Akun';
+            if (form) {
+                form.querySelectorAll('input, button').forEach((element) => {
+                    if (element.id !== 'register-submit-btn') element.disabled = Boolean(isLoading);
+                });
+            }
+        }
         async function handleRegisterSubmit(event) {
             if (event) event.preventDefault();
             const fullName = (document.getElementById('reg-fullname')?.value || '').trim();
@@ -2980,18 +3000,21 @@
             const email = (document.getElementById('reg-email')?.value || '').trim();
             const password = (document.getElementById('reg-password')?.value || '').trim();
             const passwordConfirm = (document.getElementById('reg-password-confirm')?.value || '').trim();
-            if (!fullName || !username || !email || !password) { showToast('Semua field pendaftaran wajib diisi', 'error'); return; }
-            if (password !== passwordConfirm) { showToast('Konfirmasi password tidak cocok', 'error'); return; }
-            if (password.length < 8) { showToast('Password minimal 8 karakter', 'error'); return; }
+            if (!fullName || !username || !email || !password) { closeRegisterModal(); showToast('Semua field pendaftaran wajib diisi', 'error'); return; }
+            if (password !== passwordConfirm) { closeRegisterModal(); showToast('Konfirmasi password tidak cocok', 'error'); return; }
+            if (password.length < 8) { closeRegisterModal(); showToast('Password minimal 8 karakter', 'error'); return; }
             try {
-                setLoginLoadingState(true);
+                setRegisterLoadingState(true);
                 const result = await requestWorkerAuth('/auth/register', 'POST', { fullName, username, email, password });
                 closeRegisterModal();
                 await completeWarehouseLogin(result, false);
                 await sendWelcomeMessageForNewUser(username);
             } catch (error) {
-                setLoginLoadingState(false);
+                closeRegisterModal();
+                setRegisterLoadingState(false);
                 showToast(error.message || 'Pendaftaran akun gagal', 'error');
+            } finally {
+                setRegisterLoadingState(false);
             }
         }
         function handleLogoutClick() {
