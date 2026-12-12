@@ -2826,6 +2826,8 @@
             const loginEl = document.getElementById('login-screen');
             const appEl = document.getElementById('app-shell');
             const floatingBtn = document.getElementById('floating-cart-btn');
+            const floatingNotificationStack = document.getElementById('floating-notification-stack');
+            const backToTopBtn = document.getElementById('back-to-top-btn');
             const userInput = document.getElementById('login-username');
             const passInput = document.getElementById('login-password');
             const eyeIcon = document.getElementById('password-eye-icon');
@@ -2833,6 +2835,8 @@
             if (passInput) { passInput.value = ''; passInput.type = 'password'; }
             if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye');
             if (floatingBtn) floatingBtn.classList.add('hidden');
+            if (floatingNotificationStack) floatingNotificationStack.classList.add('hidden');
+            if (backToTopBtn) backToTopBtn.classList.add('hidden');
             if (loginEl) loginEl.classList.remove('hidden');
             if (appEl) appEl.classList.add('hidden');
             setLoginLoadingState(false);
@@ -4972,7 +4976,7 @@
                 }
                 const createdAt = getFormattedNow();
                 const messageId = `MSG-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-                const body = `Selamat datang @${recipient} di Aplikasi General Warehouse, kelola kebutuhan anda dengan General Warehouse melalui aplikasi ini.\nTerima Kasih.`;
+                const body = `Selamat datang ${recipient} di Aplikasi General Warehouse, kelola kebutuhan anda dengan General Warehouse melalui aplikasi ini.\nTerima Kasih.`;
                 const hasWelcomeMessage = messagesList.some((message) =>
                     String(message.body || '') === body &&
                     getMessageRecipientUsernames(message).some((target) =>
