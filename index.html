@@ -760,10 +760,10 @@
                             <label for="request-export-range" class="text-xs font-semibold text-slate-600">Range:</label>
                             <select id="request-export-range" onchange="handleRequestExportRangeChange()"
                                 class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                <option value="LAST_30" selected>1 Bulan Sebelumnya</option>
+                                <option value="TODAY">Hari Ini</option>
                                 <option value="LAST_7">7 Hari Sebelumnya</option>
                                 <option value="THIS_MONTH">Bulan Ini</option>
-                                <option value="LAST_MONTH">Bulan Sebelumnya</option>
+                                <option value="LAST_MONTH" selected>Bulan Sebelumnya</option>
                                 <option value="CUSTOM">Custom Range</option>
                             </select>
                             <div id="request-export-custom-range" class="hidden flex items-center gap-1.5">
@@ -773,7 +773,7 @@
                                 <input type="date" id="request-export-end-date" onchange="handleRequestExportDateChange()"
                                     class="px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             </div>
-                            <select id="filter-request-status" onchange="renderRequestsTable()"
+                            <select id="filter-request-status" onchange="requestCurrentPage = 1; renderRequestsTable()"
                                 class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <option value="ALL">Semua Status</option><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option>
                             </select>
@@ -806,6 +806,10 @@
                                 </thead>
                                 <tbody id="requests-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                             </table>
+                        </div>
+                        <div id="request-pagination-bar" class="hidden bg-slate-50/70 px-4 py-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <span id="request-page-info" class="text-xs font-semibold text-slate-600">Menampilkan 0-0 dari 0 permintaan</span>
+                            <div id="request-page-controls" class="flex items-center gap-1.5"></div>
                         </div>
                     </div>
                 </section>
@@ -1971,6 +1975,8 @@
         let catalogPageSize = CATALOG_BATCH_SIZE;
         let opnameCurrentPage = 1;
         let opnamePageSize = OPNAME_BATCH_SIZE;
+        let requestCurrentPage = 1;
+        const REQUEST_PAGE_SIZE = 20;
         let currentLightboxProductId = null;
         let currentDetailImageIndex = 0;
         let currentZoomProductId = null;
@@ -3240,14 +3246,18 @@
             }
         }
         function handleRequestExportRangeChange() {
-            const preset = document.getElementById('request-export-range')?.value || 'LAST_30';
+            const preset = document.getElementById('request-export-range')?.value || 'LAST_MONTH';
             const customRange = document.getElementById('request-export-custom-range');
             if (customRange) customRange.classList.toggle('hidden', preset !== 'CUSTOM');
             if (preset === 'CUSTOM') validateRequestExportCustomRange();
+            requestCurrentPage = 1;
             renderRequestsTable();
         }
         function handleRequestExportDateChange() {
-            if (validateRequestExportCustomRange()) renderRequestsTable();
+            if (validateRequestExportCustomRange()) {
+                requestCurrentPage = 1;
+                renderRequestsTable();
+            }
         }
         function validateRequestExportCustomRange() {
             const startInput = document.getElementById('request-export-start-date');
@@ -3270,7 +3280,7 @@
             return true;
         }
         function getRequestExportDateRange() {
-            const preset = document.getElementById('request-export-range')?.value || 'LAST_30';
+            const preset = document.getElementById('request-export-range')?.value || 'LAST_MONTH';
             const today = new Date();
             let start;
             let end;
@@ -3280,6 +3290,9 @@
                 const endInput = document.getElementById('request-export-end-date');
                 start = new Date(`${startInput.value}T00:00:00`);
                 end = new Date(`${endInput.value}T00:00:00`);
+            } else if (preset === 'TODAY') {
+                start = addRequestExportDays(today, 0);
+                end = addRequestExportDays(today, 0);
             } else if (preset === 'LAST_7') {
                 start = addRequestExportDays(today, -6);
                 end = addRequestExportDays(today, 0);
@@ -3726,6 +3739,9 @@
         function updateRequestApprovedQty(reqId, val) { const req = requests.find((r) => r.id === reqId); if (!req) return; req.approvedQty = Math.max(0, parseInt(val, 10) || 0); saveRequests(); }
         function renderRequestsTable() {
             const tbody = document.getElementById('requests-table-body');
+            const paginationBar = document.getElementById('request-pagination-bar');
+            const pageInfoEl = document.getElementById('request-page-info');
+            const pageControlsEl = document.getElementById('request-page-controls');
             if (!tbody) return;
             const statusFilter = document.getElementById('filter-request-status')?.value || 'ALL';
             const baseRequests = getRoleFilteredRequests();
@@ -3737,8 +3753,19 @@
                 return dateOnly >= range.start && dateOnly <= range.end && (statusFilter === 'ALL' || r.status === statusFilter);
             }) : [];
             const canApproveOrReject = isCurrentUserAdmin();
-            if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-sm text-slate-400">Tidak ada data permintaan pada filter ini</td></tr>`; return; }
-            tbody.innerHTML = filtered.map((r) => {
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-sm text-slate-400">Tidak ada data permintaan pada filter ini</td></tr>`;
+                if (paginationBar) paginationBar.classList.add('hidden');
+                return;
+            }
+            const totalItems = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / REQUEST_PAGE_SIZE));
+            if (requestCurrentPage > totalPages) requestCurrentPage = totalPages;
+            if (requestCurrentPage < 1) requestCurrentPage = 1;
+            const startIdx = (requestCurrentPage - 1) * REQUEST_PAGE_SIZE;
+            const endIdx = Math.min(startIdx + REQUEST_PAGE_SIZE, totalItems);
+            const visibleItems = filtered.slice(startIdx, endIdx);
+            tbody.innerHTML = visibleItems.map((r) => {
                 const isPending = r.status === 'Pending';
                 const statusBadge = r.status === 'Approved' ? 'bg-emerald-100 text-emerald-700' : r.status === 'Rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800';
                 const approvedVal = r.approvedQty !== undefined ? r.approvedQty : r.qty;
@@ -3777,6 +3804,31 @@
                     <td class="py-3.5 px-4 text-right">${isPending ? (canApproveOrReject ? `<div class="inline-flex items-center gap-1.5"><button type="button" onclick="processRequestStatus('${escapeAttr(r.id)}', 'Approved')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">Approve</button><button type="button" onclick="processRequestStatus('${escapeAttr(r.id)}', 'Rejected')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer">Reject</button></div>` : `<span class="text-xs font-medium text-amber-600">Menunggu Admin</span>`) : `<span class="text-xs text-slate-400">Selesai</span>`}</td>
                 </tr>`;
             }).join('');
+            if (paginationBar && totalItems > REQUEST_PAGE_SIZE) {
+                paginationBar.classList.remove('hidden');
+                if (pageInfoEl) pageInfoEl.textContent = `Menampilkan ${startIdx + 1}-${endIdx} dari ${totalItems} permintaan`;
+                if (pageControlsEl) {
+                    pageControlsEl.innerHTML = `
+                        <button type="button" onclick="goToRequestPage(${requestCurrentPage - 1})" ${requestCurrentPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 disabled:opacity-40 cursor-pointer">Prev</button>
+                        <span class="px-2.5 py-1 text-xs font-bold text-slate-600">Hal ${requestCurrentPage} / ${totalPages}</span>
+                        <button type="button" onclick="goToRequestPage(${requestCurrentPage + 1})" ${requestCurrentPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 disabled:opacity-40 cursor-pointer">Next</button>`;
+                }
+            } else if (paginationBar) {
+                paginationBar.classList.add('hidden');
+            }
+        }
+        function goToRequestPage(pageNum) {
+            const range = getRequestExportDateRange();
+            const statusFilter = document.getElementById('filter-request-status')?.value || 'ALL';
+            const filtered = range ? getRoleFilteredRequests().filter((r) => {
+                const requestDate = parseDateFlexible(r.date);
+                if (!requestDate) return false;
+                const dateOnly = new Date(requestDate.getFullYear(), requestDate.getMonth(), requestDate.getDate());
+                return dateOnly >= range.start && dateOnly <= range.end && (statusFilter === 'ALL' || r.status === statusFilter);
+            }) : [];
+            const totalPages = Math.max(1, Math.ceil(filtered.length / REQUEST_PAGE_SIZE));
+            requestCurrentPage = Math.min(Math.max(1, parseInt(pageNum, 10) || 1), totalPages);
+            renderRequestsTable();
         }
         async function processRequestStatus(reqId, nextStatus) {
             if (!isCurrentUserAdmin()) { showToast('Hanya role admin yang dapat melakukan Approve atau Reject permintaan', 'error'); return; }
