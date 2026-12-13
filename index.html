@@ -3533,10 +3533,7 @@
                 const stockBadgeClass = stock === 0 ? 'bg-rose-100 text-rose-700 border-rose-200' : stock <= safetyStock ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-700 border-emerald-200';
                 const imgSrc = resolveProductImageUrl(p.image, p.sku);
                 const isGridView = catalogViewMode === 'grid';
-                const gridInfo = isGridView ? `
-                            <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold border ${stockBadgeClass}">Stok: ${stock}</span>
-                            </div>` : `
+                const gridInfo = isGridView ? '' : `
                             <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                                 <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold border ${stockBadgeClass}">Stok: ${stock}</span>
                                 <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">📍 Rak: ${escapeHtml(p.rack || '-')}</span>
@@ -3560,10 +3557,13 @@
                             ${gridInfo}
                         </div>
                     </div>
-                    <div class="flex items-center justify-end gap-2 shrink-0">
-                        <button type="button" onclick="addToCart('${escapeAttr(p.id)}')" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"><i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i><span>+ Keranjang</span></button>
+                    <div class="${isGridView ? 'flex items-center justify-between' : 'flex items-center justify-end'} gap-2 shrink-0">
+                        ${isGridView ? `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold border ${stockBadgeClass}">Stok: ${stock}</span>` : ''}
+                        <div class="flex items-center justify-end gap-2">
+                        <button type="button" onclick="addToCart('${escapeAttr(p.id)}')" ${isGridView ? 'aria-label="Tambah ke keranjang" title="Tambah ke keranjang"' : ''} class="${isGridView ? 'p-2' : 'px-3.5 py-2'} rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-bold inline-flex items-center ${isGridView ? 'justify-center' : 'gap-1.5'} transition cursor-pointer"><i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>${isGridView ? '' : '<span>+ Keranjang</span>'}</button>
                         <button type="button" ${canSubmitPr ? `onclick="openPrSubmissionModal('${escapeAttr(p.id)}')"` : 'disabled aria-disabled="true" title="Pengajuan PR hanya tersedia untuk role admin"'}
-                            class="px-3.5 py-2 rounded-xl bg-emerald-50 ${canSubmitPr ? 'hover:bg-emerald-600 text-emerald-700 hover:text-white cursor-pointer' : 'text-emerald-700/50 opacity-45 cursor-not-allowed pointer-events-none select-none'} text-xs font-bold inline-flex items-center gap-1.5 transition"><i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i><span>Pengajuan PR</span></button>
+                            class="px-3.5 py-2 rounded-xl bg-emerald-50 ${canSubmitPr ? 'hover:bg-emerald-600 text-emerald-700 hover:text-white cursor-pointer' : 'text-emerald-700/50 opacity-45 cursor-not-allowed pointer-events-none select-none'} text-xs font-bold inline-flex items-center gap-1.5 transition"><i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i><span>${isGridView ? '+PR' : 'Pengajuan PR'}</span></button>
+                        </div>
                     </div>
                 </div>`;
             }).join('');
