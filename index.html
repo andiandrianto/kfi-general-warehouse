@@ -614,21 +614,21 @@
                                 <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2"><span>📋</span><span>Katalog Produk</span></h2>
                                 <span id="catalog-count-label" class="text-sm font-bold text-slate-400">(0 item)</span>
                                 <span id="catalog-shared-indicator" onclick="handleSharedStatusClick(event)" title="Klik untuk atur Penyimpanan Bersama"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 cursor-pointer hover:bg-indigo-50 hover:text-indigo-700 transition">
+                                    class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 cursor-pointer hover:bg-indigo-50 hover:text-indigo-700 transition">
                                     <i data-lucide="cloud" class="w-3 h-3"></i><span>Mode Lokal</span>
                                 </span>
                             </div>
                             <div class="flex items-center gap-2 flex-wrap">
-                                <button type="button" onclick="refreshCatalogData()"
-                                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-indigo-600 border border-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
-                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Refresh</span>
+                                <button type="button" onclick="refreshCatalogData()" aria-label="Refresh katalog" title="Refresh"
+                                    class="p-2 rounded-xl bg-white hover:bg-slate-50 text-indigo-600 border border-slate-200 text-xs font-bold inline-flex items-center justify-center transition cursor-pointer">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                                 </button>
                                 <button type="button" onclick="openNonCodeRequestModal()"
                                     class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer">
-                                    <span>+ Request Barang Non Code</span>
+                                    <span>+ Non Code</span>
                                 </button>
-                                <button type="button" onclick="openCartDrawer()"
-                                    class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition cursor-pointer">
+                                <button type="button" onclick="openCartDrawer()" class="hidden"
+                                    aria-label="Buka keranjang">
                                     <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i><span>Keranjang</span>
                                     <span id="cart-badge-count" class="px-1.5 py-0.2 rounded-full text-[11px] font-extrabold bg-rose-500 text-white">0</span>
                                 </button>
@@ -644,13 +644,13 @@
                                     <span class="w-5 h-5 rounded-full hover:bg-slate-200/80 flex items-center justify-center text-sm font-bold leading-none">&times;</span>
                                 </button>
                             </div>
-                            <div class="lg:col-span-3">
+                            <div class="lg:col-span-5">
                                 <select id="filter-category" onchange="selectCategory(this.value)"
                                     class="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
                                     <option value="ALL">Semua Kategori</option>
                                 </select>
                             </div>
-                            <div class="lg:col-span-2">
+                            <div class="hidden lg:col-span-2">
                                 <select id="filter-rack"
                                     class="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
                                     <option value="ALL">Semua Rak</option>
