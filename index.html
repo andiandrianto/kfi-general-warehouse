@@ -761,9 +761,10 @@
                             <select id="request-export-range" onchange="handleRequestExportRangeChange()"
                                 class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <option value="TODAY">Hari Ini</option>
-                                <option value="LAST_7">7 Hari Sebelumnya</option>
+                                <option value="LAST_7">7 Hari Terakhir</option>
                                 <option value="THIS_MONTH">Bulan Ini</option>
-                                <option value="LAST_MONTH" selected>Bulan Sebelumnya</option>
+                                <option value="LAST_MONTH">Bulan Sebelumnya</option>
+                                <option value="LAST_30" selected>30 Hari Terakhir</option>
                                 <option value="CUSTOM">Custom Range</option>
                             </select>
                             <div id="request-export-custom-range" class="hidden flex items-center gap-1.5">
@@ -3246,7 +3247,7 @@
             }
         }
         function handleRequestExportRangeChange() {
-            const preset = document.getElementById('request-export-range')?.value || 'LAST_MONTH';
+            const preset = document.getElementById('request-export-range')?.value || 'LAST_30';
             const customRange = document.getElementById('request-export-custom-range');
             if (customRange) customRange.classList.toggle('hidden', preset !== 'CUSTOM');
             if (preset === 'CUSTOM') validateRequestExportCustomRange();
@@ -3280,7 +3281,7 @@
             return true;
         }
         function getRequestExportDateRange() {
-            const preset = document.getElementById('request-export-range')?.value || 'LAST_MONTH';
+            const preset = document.getElementById('request-export-range')?.value || 'LAST_30';
             const today = new Date();
             let start;
             let end;
@@ -3302,7 +3303,7 @@
             } else if (preset === 'LAST_MONTH') {
                 start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
                 end = new Date(today.getFullYear(), today.getMonth(), 0);
-            } else {
+            } else if (preset === 'LAST_30') {
                 start = addRequestExportDays(today, -30);
                 end = addRequestExportDays(today, 0);
             }
