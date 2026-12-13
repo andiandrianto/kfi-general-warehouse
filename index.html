@@ -223,9 +223,175 @@
         @media (max-width: 640px) {
             #app-shell.has-floating-cart main { padding-bottom: 8rem; }
         }
+        html.dark-mode,
+        html.dark-mode body {
+            background: #0b1120 !important;
+            color: #e5e7eb;
+        }
+        html.dark-mode #app-shell {
+            background: radial-gradient(circle at 100% 0%, rgba(99, 102, 241, .12), transparent 32rem), #0b1120 !important;
+        }
+        html.dark-mode #app-shell main {
+            color: #e5e7eb;
+        }
+        html.dark-mode .bg-white,
+        html.dark-mode .bg-slate-50,
+        html.dark-mode .bg-slate-50\/70,
+        html.dark-mode .bg-slate-50\/95,
+        html.dark-mode .bg-slate-100,
+        html.dark-mode .bg-slate-200 {
+            background-color: #111827 !important;
+        }
+        html.dark-mode .bg-slate-50\/60,
+        html.dark-mode .bg-slate-50\/90 {
+            background-color: rgba(17, 24, 39, .92) !important;
+        }
+        html.dark-mode .bg-indigo-50,
+        html.dark-mode .bg-indigo-50\/40 {
+            background-color: #1e1b4b !important;
+        }
+        html.dark-mode .bg-emerald-50,
+        html.dark-mode .bg-emerald-100 {
+            background-color: #064e3b !important;
+        }
+        html.dark-mode .bg-amber-50,
+        html.dark-mode .bg-amber-100 {
+            background-color: #78350f !important;
+        }
+        html.dark-mode .bg-rose-50,
+        html.dark-mode .bg-rose-100 {
+            background-color: #881337 !important;
+        }
+        html.dark-mode .bg-sky-50,
+        html.dark-mode .bg-sky-100 {
+            background-color: #0c4a6e !important;
+        }
+        html.dark-mode .bg-purple-50,
+        html.dark-mode .bg-purple-100 {
+            background-color: #581c87 !important;
+        }
+        html.dark-mode .text-slate-900,
+        html.dark-mode .text-slate-800,
+        html.dark-mode .text-slate-700 {
+            color: #f1f5f9 !important;
+        }
+        html.dark-mode .text-slate-600 {
+            color: #cbd5e1 !important;
+        }
+        html.dark-mode .text-slate-500,
+        html.dark-mode .text-slate-400 {
+            color: #94a3b8 !important;
+        }
+        html.dark-mode .text-indigo-700,
+        html.dark-mode .text-indigo-600 {
+            color: #c7d2fe !important;
+        }
+        html.dark-mode .text-emerald-700 {
+            color: #a7f3d0 !important;
+        }
+        html.dark-mode .text-amber-800,
+        html.dark-mode .text-amber-700 {
+            color: #fde68a !important;
+        }
+        html.dark-mode .text-rose-700,
+        html.dark-mode .text-rose-600 {
+            color: #fecdd3 !important;
+        }
+        html.dark-mode .border-slate-200,
+        html.dark-mode .border-slate-200\/80,
+        html.dark-mode .border-slate-100,
+        html.dark-mode .border-indigo-100,
+        html.dark-mode .border-indigo-200,
+        html.dark-mode .border-emerald-200,
+        html.dark-mode .border-amber-200,
+        html.dark-mode .border-rose-200,
+        html.dark-mode .border-sky-200 {
+            border-color: #334155 !important;
+        }
+        html.dark-mode input,
+        html.dark-mode select,
+        html.dark-mode textarea {
+            background-color: #0f172a !important;
+            color: #e2e8f0 !important;
+            border-color: #334155 !important;
+        }
+        html.dark-mode input::placeholder,
+        html.dark-mode textarea::placeholder {
+            color: #64748b !important;
+        }
+        html.dark-mode table tbody tr:nth-child(even) {
+            background-color: rgba(30, 41, 59, .45);
+        }
+        html.dark-mode table tbody tr:hover {
+            background-color: rgba(99, 102, 241, .14) !important;
+        }
+        html.dark-mode #admin-sidebar {
+            background: linear-gradient(180deg, #0f172a 0%, #020617 100%) !important;
+        }
+        html.dark-mode #toast-container > div {
+            background-color: rgba(15, 23, 42, .92) !important;
+            border-color: rgba(148, 163, 184, .28) !important;
+        }
+        html:not(.dark-mode) #login-screen {
+            background: #f4f6f9 !important;
+        }
+        html:not(.dark-mode) #login-screen > div {
+            background: #ffffff !important;
+            border-color: #e2e8f0 !important;
+        }
+        html:not(.dark-mode) #login-screen .text-white {
+            color: #0f172a !important;
+        }
+        html:not(.dark-mode) #login-screen .text-slate-400,
+        html:not(.dark-mode) #login-screen .text-slate-300 {
+            color: #64748b !important;
+        }
+        html:not(.dark-mode) #login-screen input {
+            background: #f8fafc !important;
+            color: #0f172a !important;
+            border-color: #cbd5e1 !important;
+        }
+        html:not(.dark-mode) #login-screen input::placeholder {
+            color: #94a3b8 !important;
+        }
+        html:not(.dark-mode) #login-loading-overlay {
+            background: rgba(255, 255, 255, .92) !important;
+        }
+        html:not(.dark-mode) #worker-settings-details button[type="submit"] {
+            background: #e2e8f0 !important;
+            color: #334155 !important;
+        }
+        #theme-toggle {
+            position: fixed;
+            right: 1rem;
+            top: 1rem;
+            z-index: 100;
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            padding: .55rem .8rem;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, .45);
+            background: rgba(255, 255, 255, .9);
+            color: #334155;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
+            backdrop-filter: blur(12px);
+            font-size: .75rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        html.dark-mode #theme-toggle {
+            background: rgba(15, 23, 42, .9);
+            color: #e2e8f0;
+            border-color: rgba(148, 163, 184, .35);
+        }
     </style>
 </head>
 <body class="bg-[#f4f6f9] text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-700">
+
+    <button type="button" id="theme-toggle" onclick="toggleThemeMode()" aria-label="Ubah mode tampilan">
+        <span id="theme-toggle-icon">☾</span><span id="theme-toggle-label">Dark Mode</span>
+    </button>
 
     <div id="toast-container" class="fixed top-4 z-[60] flex flex-col items-center gap-2 pointer-events-none"></div>
 
@@ -5180,6 +5346,27 @@
         }
         window.addEventListener('scroll', updateBackToTopButton, { passive: true });
         updateBackToTopButton();
+        function applyThemeMode(isDark) {
+            document.documentElement.classList.toggle('dark-mode', isDark);
+            const icon = document.getElementById('theme-toggle-icon');
+            const label = document.getElementById('theme-toggle-label');
+            const toggle = document.getElementById('theme-toggle');
+            if (icon) icon.textContent = isDark ? '☀' : '☾';
+            if (label) label.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+            if (toggle) toggle.setAttribute('aria-label', isDark ? 'Aktifkan Light Mode' : 'Aktifkan Dark Mode');
+        }
+        function initializeThemeMode() {
+            let savedMode = null;
+            try { savedMode = localStorage.getItem('general-warehouse-theme'); } catch (e) { savedMode = null; }
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            applyThemeMode(savedMode ? savedMode === 'dark' : prefersDark);
+        }
+        function toggleThemeMode() {
+            const isDark = !document.documentElement.classList.contains('dark-mode');
+            applyThemeMode(isDark);
+            try { localStorage.setItem('general-warehouse-theme', isDark ? 'dark' : 'light'); } catch (e) { console.warn('Preferensi tema tidak dapat disimpan:', e); }
+        }
+        window.addEventListener('DOMContentLoaded', initializeThemeMode);
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
 </body>
