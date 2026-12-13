@@ -778,6 +778,10 @@
                                 class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <option value="ALL">Semua Status</option><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option>
                             </select>
+                            <input type="search" id="request-search-input" placeholder="Cari seluruh data permintaan..."
+                                oninput="requestCurrentPage = 1; renderRequestsTable()"
+                                aria-label="Cari seluruh data permintaan"
+                                class="w-full sm:w-64 px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                             <button type="button" onclick="exportRequestsToCSV()"
                                 class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
                                 <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Export CSV</span>
@@ -3312,11 +3316,17 @@
         function exportRequestsToCSV() {
             const range = getRequestExportDateRange();
             if (!range) return;
+            const statusFilter = document.getElementById('filter-request-status')?.value || 'ALL';
+            const searchQuery = (document.getElementById('request-search-input')?.value || '').trim().toLowerCase();
             const filtered = getRoleFilteredRequests().filter((request) => {
                 const requestDate = parseDateFlexible(request.date);
                 if (!requestDate) return false;
                 const dateOnly = new Date(requestDate.getFullYear(), requestDate.getMonth(), requestDate.getDate());
-                return dateOnly >= range.start && dateOnly <= range.end;
+                if (dateOnly < range.start || dateOnly > range.end) return false;
+                if (statusFilter !== 'ALL' && request.status !== statusFilter) return false;
+                if (!searchQuery) return true;
+                const searchableText = [formatDisplayDateTime(request.date), ...Object.values(request)].join(' ').toLowerCase();
+                return searchableText.includes(searchQuery);
             });
             if (filtered.length === 0) {
                 showToast('Tidak ada data permintaan pada range tanggal ini', 'error');
@@ -3745,13 +3755,18 @@
             const pageControlsEl = document.getElementById('request-page-controls');
             if (!tbody) return;
             const statusFilter = document.getElementById('filter-request-status')?.value || 'ALL';
+            const searchQuery = (document.getElementById('request-search-input')?.value || '').trim().toLowerCase();
             const baseRequests = getRoleFilteredRequests();
             const range = getRequestExportDateRange();
             const filtered = range ? baseRequests.filter((r) => {
                 const requestDate = parseDateFlexible(r.date);
                 if (!requestDate) return false;
                 const dateOnly = new Date(requestDate.getFullYear(), requestDate.getMonth(), requestDate.getDate());
-                return dateOnly >= range.start && dateOnly <= range.end && (statusFilter === 'ALL' || r.status === statusFilter);
+                if (dateOnly < range.start || dateOnly > range.end) return false;
+                if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
+                if (!searchQuery) return true;
+                const searchableText = [formatDisplayDateTime(r.date), ...Object.values(r)].join(' ').toLowerCase();
+                return searchableText.includes(searchQuery);
             }) : [];
             const canApproveOrReject = isCurrentUserAdmin();
             if (filtered.length === 0) {
@@ -3821,11 +3836,16 @@
         function goToRequestPage(pageNum) {
             const range = getRequestExportDateRange();
             const statusFilter = document.getElementById('filter-request-status')?.value || 'ALL';
+            const searchQuery = (document.getElementById('request-search-input')?.value || '').trim().toLowerCase();
             const filtered = range ? getRoleFilteredRequests().filter((r) => {
                 const requestDate = parseDateFlexible(r.date);
                 if (!requestDate) return false;
                 const dateOnly = new Date(requestDate.getFullYear(), requestDate.getMonth(), requestDate.getDate());
-                return dateOnly >= range.start && dateOnly <= range.end && (statusFilter === 'ALL' || r.status === statusFilter);
+                if (dateOnly < range.start || dateOnly > range.end) return false;
+                if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
+                if (!searchQuery) return true;
+                const searchableText = [formatDisplayDateTime(r.date), ...Object.values(r)].join(' ').toLowerCase();
+                return searchableText.includes(searchQuery);
             }) : [];
             const totalPages = Math.max(1, Math.ceil(filtered.length / REQUEST_PAGE_SIZE));
             requestCurrentPage = Math.min(Math.max(1, parseInt(pageNum, 10) || 1), totalPages);
