@@ -4640,7 +4640,7 @@
                     const res = await fetch(`${webAppUrl}${sep}action=getOpname&sheet=${encodeURIComponent(OPNAME_SHEET_NAME)}&sheetId=${encodeURIComponent(OPNAME_SHEET_ID)}&_=${Date.now()}`, { cache: 'no-store' });
                     if (res.ok) {
                         const payload = await res.json();
-                        if (payload && payload.success === true && Array.isArray(payload.data)) { const count = applyOpnameRows(payload.data); if (notify) showToast(`Stok Opname diselaraskan dengan Google Sheet (${count} item)`, 'success'); return true; }
+                        if (payload && payload.success === true && Array.isArray(payload.data)) { applyOpnameRows(payload.data); if (notify) showToast('Data Telah diperbarui', 'success'); return true; }
                     }
                 } catch (err) { console.warn('Gagal menyinkronkan sheet Stok Opname via Web App:', err); }
             }
