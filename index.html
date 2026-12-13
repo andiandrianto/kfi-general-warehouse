@@ -363,21 +363,22 @@
         }
         #theme-toggle {
             position: fixed;
-            right: 1rem;
-            top: 1rem;
+            left: 1rem;
+            bottom: 1rem;
             z-index: 100;
             display: inline-flex;
             align-items: center;
-            gap: .5rem;
-            padding: .55rem .8rem;
+            justify-content: center;
+            width: 3rem;
+            height: 3rem;
+            padding: 0;
             border-radius: 999px;
             border: 1px solid rgba(148, 163, 184, .45);
             background: rgba(255, 255, 255, .9);
             color: #334155;
             box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
             backdrop-filter: blur(12px);
-            font-size: .75rem;
-            font-weight: 700;
+            font-size: 1.1rem;
             cursor: pointer;
         }
         html.dark-mode #theme-toggle {
@@ -389,8 +390,8 @@
 </head>
 <body class="bg-[#f4f6f9] text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-700">
 
-    <button type="button" id="theme-toggle" onclick="toggleThemeMode()" aria-label="Ubah mode tampilan">
-        <span id="theme-toggle-icon">☾</span><span id="theme-toggle-label">Dark Mode</span>
+    <button type="button" id="theme-toggle" onclick="toggleThemeMode()" aria-label="Aktifkan Dark Mode" title="Aktifkan Dark Mode">
+        <span id="theme-toggle-icon" aria-hidden="true">☾</span>
     </button>
 
     <div id="toast-container" class="fixed top-4 z-[60] flex flex-col items-center gap-2 pointer-events-none"></div>
@@ -5349,11 +5350,13 @@
         function applyThemeMode(isDark) {
             document.documentElement.classList.toggle('dark-mode', isDark);
             const icon = document.getElementById('theme-toggle-icon');
-            const label = document.getElementById('theme-toggle-label');
             const toggle = document.getElementById('theme-toggle');
             if (icon) icon.textContent = isDark ? '☀' : '☾';
-            if (label) label.textContent = isDark ? 'Light Mode' : 'Dark Mode';
-            if (toggle) toggle.setAttribute('aria-label', isDark ? 'Aktifkan Light Mode' : 'Aktifkan Dark Mode');
+            if (toggle) {
+                const title = isDark ? 'Aktifkan Light Mode' : 'Aktifkan Dark Mode';
+                toggle.setAttribute('aria-label', title);
+                toggle.setAttribute('title', title);
+            }
         }
         function initializeThemeMode() {
             let savedMode = null;
