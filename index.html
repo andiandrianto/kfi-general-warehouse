@@ -488,13 +488,14 @@
                 </div>
             </form>
             <details id="worker-settings-details" class="mt-5 text-xs text-slate-400">
-                <summary onclick="handleWorkerSettingsSummary(event)" aria-haspopup="dialog" class="cursor-pointer hover:text-slate-200">Pengaturan koneksi server</summary>
-                <form onsubmit="saveLoginWorkerUrl(event)" class="mt-3 space-y-2">
-                    <label for="login-worker-url" class="block">URL Cloudflare Worker</label>
-                    <input type="url" id="login-worker-url" required placeholder="https://nama-worker.nama-akun.workers.dev"
-                        class="w-full px-3 py-2 bg-[#22263d] border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <button type="submit" class="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold">Simpan URL Worker</button>
-                </form>
+                <summary onclick="handleWorkerSettingsSummary(event)" aria-haspopup="dialog" class="cursor-pointer hover:text-slate-200">Status koneksi server</summary>
+                <div class="mt-3 space-y-2">
+                    <label for="login-worker-url" class="block">Endpoint koneksi</label>
+                    <input type="password" id="login-worker-url" readonly disabled autocomplete="off"
+                        aria-label="Endpoint koneksi dikelola oleh administrator"
+                        class="w-full px-3 py-2 bg-[#22263d] border border-slate-700/80 rounded-xl text-sm text-slate-400 cursor-not-allowed">
+                    <p class="text-[11px] text-slate-500">Koneksi dikelola otomatis dan tidak dapat diubah dari aplikasi.</p>
+                </div>
             </details>
             <div id="login-loading-overlay" class="hidden absolute inset-0 z-20 bg-[#161929]/90 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
                 <div class="relative w-14 h-14 mb-4 flex items-center justify-center">
@@ -1323,14 +1324,15 @@
                         </div>
                         <div class="p-6 space-y-4">
                             <div class="p-3.5 rounded-xl bg-indigo-50/80 border border-indigo-100 text-xs text-slate-700 space-y-1">
-                                <div class="font-bold text-indigo-900">Bagaimana agar semua user melihat foto yang di-upload?</div>
-                                <p>Hubungkan URL <strong>Cloudflare Worker</strong> yang meneruskan request secara aman ke Apps Script dan Google Drive. Jangan masukkan URL Apps Script langsung; semua request aplikasi harus melewati Worker.</p>
+                                <div class="font-bold text-indigo-900">Penyimpanan foto bersama</div>
+                                <p>Koneksi server dikelola oleh administrator. Detail koneksi disembunyikan agar tidak dapat diubah oleh pengguna.</p>
                             </div>
                             <div>
-                                <label for="shared-webapp-url" class="block text-xs font-semibold text-slate-700 mb-1">URL Cloudflare Worker</label>
-                                <input type="url" id="shared-webapp-url" placeholder="https://nama-worker.nama-akun.workers.dev"
-                                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                <p class="text-[11px] text-slate-400 mt-1">Jangan gunakan URL script.google.com. URL Worker dibagikan oleh administrator.</p>
+                                <label for="shared-webapp-url" class="block text-xs font-semibold text-slate-700 mb-1">Endpoint koneksi</label>
+                                <input type="password" id="shared-webapp-url" readonly disabled autocomplete="off"
+                                    aria-label="Endpoint koneksi dikelola oleh administrator"
+                                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-100 text-slate-500 cursor-not-allowed">
+                                <p class="text-[11px] text-slate-400 mt-1">Endpoint dikelola otomatis dan tidak dapat diubah dari aplikasi.</p>
                             </div>
                             <div class="flex items-center justify-between pt-1">
                                 <button type="button" onclick="syncProductsFromSpreadsheet(true)"
