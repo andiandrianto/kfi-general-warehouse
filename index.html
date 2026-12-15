@@ -1012,6 +1012,7 @@
                                         <th class="py-3.5 px-4">Date Created</th>
                                         <th class="py-3.5 px-4">Last Login</th>
                                         <th class="py-3.5 px-4 text-right">Aksi</th>
+                                        <th class="py-3.5 px-4 text-center">Status Login</th>
                                     </tr>
                                 </thead>
                                 <tbody id="users-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -1827,6 +1828,7 @@
         const USER_SHEET_NAME = 'User';
         const MESSAGE_SHEET_NAME = 'Pesan';
         const USER_LOG_SHEET_NAME = 'userlog';
+        const USER_LOG_POLL_INTERVAL_MS = 15000;
         const USER_IDLE_TIMEOUT_MS = 60 * 60 * 1000;
         const DEFAULT_APPS_SCRIPT_WEB_APP_URL = 'https://kfi-general-warehouse-auth.andistraightedge71.workers.dev';
         const WORKER_SETTINGS_PASSWORD_HASH = '08d649040d77fee8716404d8aeda78fb9f62b3e9f2bdb0374fafb7e32be604ba';
@@ -2165,6 +2167,8 @@
         let lastUserLogActivitySentAt = 0;
         let userActivityBound = false;
         let automaticLogoutInProgress = false;
+        let userLogStatusByUsername = {};
+        let userLogPollInterval = null;
 
         function escapeHtml(str) {
             return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -2436,7 +2440,7 @@
             const tbody = document.getElementById('users-table-body');
             if (!tbody) return;
             if (!Array.isArray(usersList) || usersList.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-sm text-slate-400">Belum ada user terdaftar di sheet "${escapeHtml(USER_SHEET_NAME)}"</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-sm text-slate-400">Belum ada user terdaftar di sheet "${escapeHtml(USER_SHEET_NAME)}"</td></tr>`;
                 return;
             }
             tbody.innerHTML = usersList.map((u) => {
@@ -2444,6 +2448,11 @@
                 const isActive = String(u.Status || 'active').toLowerCase() === 'active';
                 const roleBadge = isAdmin ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-700';
                 const statusBadge = isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+                const loginStatus = String(userLogStatusByUsername[String(u.Username || '').trim().toLowerCase()] || 'offline').toLowerCase();
+                const isOnline = loginStatus === 'online';
+                const loginLamp = isOnline
+                    ? '<span class="relative inline-flex" title="Online"><span class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-40 animate-ping"></span><span class="relative inline-flex w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-emerald-100"></span></span>'
+                    : '<span class="inline-flex w-3 h-3 rounded-full bg-rose-500 ring-2 ring-rose-100" title="Offline"></span>';
                 const profileImage = String(u.ProfileImage || '').trim();
                 const profilePhoto = profileImage
                     ? `<button type="button" onclick="openUserProfilePhoto(this.dataset.username)" data-username="${escapeHtml(u.Username)}" aria-label="Lihat foto profil ${escapeHtml(u.Username)}" title="Lihat foto profil"
@@ -2467,6 +2476,9 @@
                             <button type="button" onclick="openUserFormModal('${escapeAttr(u.Username)}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition cursor-pointer">Edit</button>
                             <button type="button" onclick="confirmDeleteUser('${escapeAttr(u.Username)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer">Hapus</button>
                         </div>
+                    </td>
+                    <td class="py-3.5 px-4 text-center">
+                        <span class="inline-flex items-center justify-center" aria-label="${isOnline ? 'Online' : 'Offline'}">${loginLamp}</span>
                     </td>
                 </tr>`;
             }).join('');
@@ -2881,6 +2893,46 @@
                 return false;
             }
         }
+        async function syncUserLogStatus(notify = false) {
+            const webAppUrl = getSharedWebAppUrl();
+            if (!webAppUrl) return false;
+            try {
+                const sep = webAppUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${webAppUrl}${sep}action=getUserLog&sheet=${encodeURIComponent(USER_LOG_SHEET_NAME)}&_=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const payload = await res.json();
+                if (payload.success === false) throw new Error(payload.error || 'Gagal memuat status user');
+                const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
+                const latestByUsername = {};
+                rows.forEach((row) => {
+                    const username = String(row.Username || row.username || '').trim().toLowerCase();
+                    if (!username) return;
+                    latestByUsername[username] = String(row['Login Status'] || row.loginStatus || row.status || 'offline').trim().toLowerCase();
+                });
+                userLogStatusByUsername = latestByUsername;
+                renderUsersTable();
+                if (notify) showToast('Status online/offline diperbarui', 'success');
+                return true;
+            } catch (error) {
+                console.warn('Gagal memuat status userlog:', error);
+                if (notify) showToast(error.message || 'Status online/offline gagal dimuat', 'error');
+                return false;
+            }
+        }
+        function startUserLogPolling() {
+            stopUserLogPolling();
+            if (!isCurrentUserAdmin()) return;
+            syncUserLogStatus(false);
+            userLogPollInterval = setInterval(() => {
+                if (currentUser && activeView === 'users') syncUserLogStatus(false);
+            }, USER_LOG_POLL_INTERVAL_MS);
+        }
+        function stopUserLogPolling() {
+            if (userLogPollInterval) {
+                clearInterval(userLogPollInterval);
+                userLogPollInterval = null;
+            }
+        }
 
         // ====== MAIN INIT & AUTH ======
         function setupViewportKeyboardHandler() {
@@ -2987,6 +3039,7 @@
                 }
             });
             refreshAllUI();
+            if (viewName === 'users') syncUserLogStatus(false);
             let authenticated = false;
             const activeSessionRaw = sessionStorage.getItem(STORAGE_KEY_SESSION);
             if (activeSessionRaw) {
@@ -3026,6 +3079,7 @@
         }
         function showLoginScreen() {
             stopUserActivityMonitor();
+            stopUserLogPolling();
             const loginEl = document.getElementById('login-screen');
             const appEl = document.getElementById('app-shell');
             const floatingBtn = document.getElementById('floating-cart-btn');
@@ -3087,6 +3141,7 @@
             refreshAllUI();
             switchView(activeView || 'dashboard');
             startAutoRefreshTimer();
+            startUserLogPolling();
             startUserActivityMonitor();
             if (showWelcome) showToast(`Selamat datang, ${displayUser}.`, 'success');
             if (window.lucide) lucide.createIcons();
