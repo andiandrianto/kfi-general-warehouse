@@ -1136,10 +1136,19 @@
                                 <input type="password" id="account-passkey-password" autocomplete="current-password"
                                     class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500">
                             </div>
-                            <button type="button" onclick="registerAccountPasskey()"
+                            <button type="button" id="account-passkey-register-btn" onclick="registerAccountPasskey()"
                                 class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold inline-flex items-center gap-2 shadow-2xs transition cursor-pointer">
                                 <i data-lucide="fingerprint" class="w-4 h-4"></i><span>Aktifkan Passkey di Perangkat Ini</span>
                             </button>
+                            <div id="account-passkey-loading" class="hidden rounded-xl border border-violet-200 bg-violet-50 px-4 py-3">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-5 h-5 border-2 border-violet-200 border-t-violet-600 rounded-full animate-spin shrink-0" aria-hidden="true"></span>
+                                    <div>
+                                        <p id="account-passkey-loading-title" class="text-sm font-bold text-violet-800">Menyiapkan passkey...</p>
+                                        <p id="account-passkey-loading-detail" class="text-xs text-violet-600 mt-0.5">Verifikasi biometrik atau kunci layar sedang diproses.</p>
+                                    </div>
+                                </div>
+                            </div>
                             <div>
                                 <p id="account-passkey-status" class="text-xs text-slate-500 mb-2">Memuat status passkey...</p>
                                 <div id="account-passkey-list" class="space-y-2"></div>
@@ -2761,6 +2770,8 @@
             }
         }
         async function registerAccountPasskey() {
+            const registerBtn = document.getElementById('account-passkey-register-btn');
+            if (registerBtn?.disabled) return;
             const passwordInput = document.getElementById('account-passkey-password');
             const password = String(passwordInput?.value || '');
             if (!password) { showToast('Masukkan password saat ini untuk mengaktifkan passkey', 'error'); return; }
@@ -2769,11 +2780,14 @@
                 return;
             }
             const status = document.getElementById('account-passkey-status');
+            setAccountPasskeyLoading(true, 'Menyiapkan passkey...', 'Meminta opsi pendaftaran dari server...');
             if (status) status.textContent = 'Menyiapkan pendaftaran passkey...';
             try {
                 const options = await requestWorkerAuth('/auth/passkeys/register/options', 'POST', { password });
+                setAccountPasskeyLoading(true, 'Verifikasi perangkat...', 'Gunakan sidik jari, wajah, PIN, atau kunci layar untuk melanjutkan.');
                 const credential = await navigator.credentials.create({ publicKey: toWebAuthnCreationOptions(options.publicKey) });
                 if (!credential) throw new Error('Pendaftaran passkey dibatalkan');
+                setAccountPasskeyLoading(true, 'Memverifikasi passkey...', 'Menyimpan passkey ke akun Anda...');
                 await requestWorkerAuth('/auth/passkeys/register/verify', 'POST', {
                     label: navigator.userAgentData?.platform || navigator.platform || 'Perangkat',
                     credential: serializeWebAuthnCredential(credential)
@@ -2784,12 +2798,41 @@
             } catch (error) {
                 if (status) status.textContent = 'Passkey belum berhasil diaktifkan.';
                 showToast(error.message || 'Gagal mengaktifkan passkey', 'error');
+            } finally {
+                setAccountPasskeyLoading(false);
             }
         }
+        function setAccountPasskeyLoading(isLoading, title = '', detail = '') {
+            const registerBtn = document.getElementById('account-passkey-register-btn');
+            const loadingPanel = document.getElementById('account-passkey-loading');
+            const loadingTitle = document.getElementById('account-passkey-loading-title');
+            const loadingDetail = document.getElementById('account-passkey-loading-detail');
+            const passwordInput = document.getElementById('account-passkey-password');
+            if (registerBtn) {
+                registerBtn.disabled = Boolean(isLoading);
+                registerBtn.setAttribute('aria-busy', String(Boolean(isLoading)));
+                registerBtn.classList.toggle('opacity-60', Boolean(isLoading));
+                registerBtn.classList.toggle('cursor-not-allowed', Boolean(isLoading));
+            }
+            if (passwordInput) passwordInput.disabled = Boolean(isLoading);
+            document.querySelectorAll('#account-passkey-list button').forEach((button) => {
+                button.disabled = Boolean(isLoading);
+                button.classList.toggle('opacity-60', Boolean(isLoading));
+                button.classList.toggle('cursor-not-allowed', Boolean(isLoading));
+            });
+            if (loadingPanel) loadingPanel.classList.toggle('hidden', !isLoading);
+            if (loadingTitle && title) loadingTitle.textContent = title;
+            if (loadingDetail && detail) loadingDetail.textContent = detail;
+        }
         async function removeAccountPasskey(credentialId) {
+            const registerBtn = document.getElementById('account-passkey-register-btn');
+            if (registerBtn?.disabled) return;
             const password = String(document.getElementById('account-passkey-password')?.value || '');
             if (!password) { showToast('Masukkan password saat ini untuk menghapus passkey', 'error'); return; }
             if (!window.confirm('Hapus passkey ini dari akun Anda?')) return;
+            const status = document.getElementById('account-passkey-status');
+            setAccountPasskeyLoading(true, 'Menghapus passkey...', 'Mengirim permintaan penghapusan ke server...');
+            if (status) status.textContent = 'Menghapus passkey...';
             try {
                 await requestWorkerAuth(`/auth/passkeys/${encodeURIComponent(credentialId)}`, 'DELETE', { password });
                 const passwordInput = document.getElementById('account-passkey-password');
@@ -2798,6 +2841,8 @@
                 await loadAccountPasskeys();
             } catch (error) {
                 showToast(error.message || 'Gagal menghapus passkey', 'error');
+            } finally {
+                setAccountPasskeyLoading(false);
             }
         }
         async function loadAccountPasskeys() {
