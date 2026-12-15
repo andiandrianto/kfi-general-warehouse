@@ -2162,6 +2162,7 @@
         let searchDebounceTimer = null;
         let userActivityTimer = null;
         let lastUserActivityAt = 0;
+        let lastUserLogActivitySentAt = 0;
         let userActivityBound = false;
         let automaticLogoutInProgress = false;
 
@@ -3288,6 +3289,13 @@
         function handleUserActivity() {
             if (!currentUser) return;
             resetUserActivityTimer();
+            sendUserLogActivityHeartbeat();
+        }
+        function sendUserLogActivityHeartbeat() {
+            const now = Date.now();
+            if (now - lastUserLogActivitySentAt < 30000) return;
+            lastUserLogActivitySentAt = now;
+            recordUserLogActivity('activity', getFormattedNowWithSeconds());
         }
         function startUserActivityMonitor() {
             stopUserActivityMonitor();
