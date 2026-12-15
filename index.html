@@ -1558,7 +1558,7 @@
                         <p id="confirm-message" class="text-xs text-slate-500 mt-1.5"></p>
                     </div>
                     <div class="bg-slate-50 px-6 py-3.5 flex justify-end gap-2 border-t border-slate-100">
-                        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Batal</button>
+                        <button type="button" id="confirm-cancel-btn" onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Batal</button>
                         <button type="button" id="confirm-action-btn" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">Ya, Lanjutkan</button>
                     </div>
                 </div>
@@ -3223,7 +3223,12 @@
         }
         function handleLogoutClick() {
             openConfirmModal('Konfirmasi Logout', 'Apakah Anda yakin ingin keluar dari sesi Admin Panel?', async () => {
-                await performUserLogout('manual');
+                setConfirmLoadingState(true, 'Logout...');
+                try {
+                    await performUserLogout('manual');
+                } finally {
+                    setConfirmLoadingState(false);
+                }
             });
         }
         function createUserLogSessionId() {
@@ -3328,7 +3333,7 @@
             stopUserActivityMonitor();
             const username = String(currentUser?.Username || '').trim();
             if (username) await recordUserLogActivity('logout', getFormattedNowWithSeconds());
-            requestWorkerAuth('/auth/logout', 'POST', {}).catch((error) => {
+            await requestWorkerAuth('/auth/logout', 'POST', {}).catch((error) => {
                 console.warn('Sesi tidak dapat dicabut di server:', error);
             });
             currentUser = null; cartItems = [];
@@ -3339,6 +3344,7 @@
             renderCartItems(); updateCartBadge();
             sessionStorage.removeItem(STORAGE_KEY_SESSION);
             document.querySelectorAll('input[type="text"], input[type="password"], input[type="email"], textarea').forEach((el) => { el.value = ''; });
+            setConfirmLoadingState(false);
             closeConfirmModal(); showLoginScreen();
             showToast(reason === 'idle' ? 'Logout otomatis karena tidak ada aktivitas selama 60 menit.' : 'Anda telah logout', reason === 'idle' ? 'error' : 'success');
         }
@@ -5048,11 +5054,30 @@
             const actionBtn = document.getElementById('confirm-action-btn');
             if (titleEl) titleEl.textContent = title || 'Konfirmasi';
             if (msgEl) msgEl.textContent = message || '';
+            setConfirmLoadingState(false);
             if (actionBtn) actionBtn.onclick = () => { if (typeof onConfirmCallback === 'function') onConfirmCallback(); };
             if (modal) modal.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
-        function closeConfirmModal() { const modal = document.getElementById('confirm-modal'); if (modal) modal.classList.add('hidden'); }
+        function setConfirmLoadingState(isLoading, loadingText = 'Memproses...') {
+            const actionBtn = document.getElementById('confirm-action-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+            const modal = document.getElementById('confirm-modal');
+            if (actionBtn) {
+                actionBtn.disabled = Boolean(isLoading);
+                actionBtn.setAttribute('aria-busy', String(Boolean(isLoading)));
+                actionBtn.innerHTML = isLoading
+                    ? `<span class="inline-flex items-center justify-center gap-2"><span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" aria-hidden="true"></span><span>${escapeHtml(loadingText)}</span></span>`
+                    : 'Ya, Lanjutkan';
+            }
+            if (cancelBtn) cancelBtn.disabled = Boolean(isLoading);
+            if (modal) modal.dataset.loading = String(Boolean(isLoading));
+        }
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            if (modal && modal.dataset.loading === 'true') return;
+            if (modal) modal.classList.add('hidden');
+        }
         function openMessageModal() {
             const modal = document.getElementById('message-modal');
             clearMessageReplyContext();
