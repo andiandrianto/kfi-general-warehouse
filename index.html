@@ -1558,9 +1558,51 @@
                         <h3 id="confirm-title" class="text-base font-bold text-slate-900">Konfirmasi</h3>
                         <p id="confirm-message" class="text-xs text-slate-500 mt-1.5"></p>
                     </div>
+
                     <div class="bg-slate-50 px-6 py-3.5 flex justify-end gap-2 border-t border-slate-100">
                         <button type="button" id="confirm-cancel-btn" onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Batal</button>
                         <button type="button" id="confirm-action-btn" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">Ya, Lanjutkan</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="user-log-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="user-log-title">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" onclick="closeUserActivityLog()"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto">
+            <div class="flex min-h-full items-center justify-center p-4">
+                <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-5xl border border-slate-200 overflow-hidden">
+                    <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3" data-popup-drag-handle>
+                        <div>
+                            <h3 id="user-log-title" class="text-base font-bold text-slate-900">Log Aktivitas User</h3>
+                            <p id="user-log-summary" class="text-xs text-slate-500 mt-1"></p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="syncUserLogStatus(true)" class="p-2 rounded-xl text-slate-500 hover:text-indigo-700 hover:bg-indigo-50" aria-label="Perbarui log" title="Perbarui log">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="closeUserActivityLog()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Tutup" title="Tutup">
+                                <i data-lucide="x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto max-h-[70vh]">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="sticky top-0 z-10">
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Username</th>
+                                    <th class="py-3 px-4">Login Time</th>
+                                    <th class="py-3 px-4">Logout Time</th>
+                                    <th class="py-3 px-4 text-center">Duration</th>
+                                    <th class="py-3 px-4">Last Activity</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-log-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div class="bg-slate-50 px-5 sm:px-6 py-3.5 flex justify-end border-t border-slate-100">
+                        <button type="button" onclick="closeUserActivityLog()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Tutup</button>
                     </div>
                 </div>
             </div>
@@ -2168,6 +2210,8 @@
         let userActivityBound = false;
         let automaticLogoutInProgress = false;
         let userLogStatusByUsername = {};
+        let userLogRows = [];
+        let activeUserLogUsername = '';
         let userLogPollInterval = null;
 
         function escapeHtml(str) {
@@ -2462,7 +2506,7 @@
                         <span class="hidden text-lg">👤</span>
                     </button>`
                     : `<span class="w-10 h-10 rounded-full border border-slate-200 bg-slate-100 inline-flex items-center justify-center text-lg" title="Belum ada foto profil">👤</span>`;
-                return `<tr class="hover:bg-slate-50/80 transition">
+                return `<tr ondblclick="openUserActivityLog('${escapeAttr(u.Username)}')" title="Double-click untuk melihat log aktivitas" class="hover:bg-slate-50/80 transition cursor-pointer">
                     <td class="py-2.5 px-4 text-center">${profilePhoto}</td>
                     <td class="py-3.5 px-4 font-extrabold text-slate-800">${escapeHtml(u.Username)}</td>
                     <td class="py-3.5 px-4 font-semibold text-slate-700">${escapeHtml(u.FullName || u.Username)}</td>
@@ -2903,6 +2947,7 @@
                 const payload = await res.json();
                 if (payload.success === false) throw new Error(payload.error || 'Gagal memuat status user');
                 const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
+                userLogRows = rows;
                 const latestByUsername = {};
                 rows.forEach((row) => {
                     const username = String(row.Username || row.username || '').trim().toLowerCase();
@@ -2911,6 +2956,7 @@
                 });
                 userLogStatusByUsername = latestByUsername;
                 renderUsersTable();
+                if (activeUserLogUsername) renderUserActivityLog(activeUserLogUsername);
                 if (notify) showToast('Status online/offline diperbarui', 'success');
                 return true;
             } catch (error) {
@@ -2918,6 +2964,77 @@
                 if (notify) showToast(error.message || 'Status online/offline gagal dimuat', 'error');
                 return false;
             }
+        }
+        function parseUserLogDate(rawValue) {
+            return parseDateFlexible(rawValue);
+        }
+        function formatUserLogDate(rawValue) {
+            const parsed = parseUserLogDate(rawValue);
+            if (!parsed) return rawValue ? String(rawValue).trim() : '-';
+            const pad = (value) => String(value).padStart(2, '0');
+            return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())} ${pad(parsed.getHours())}:${pad(parsed.getMinutes())}:${pad(parsed.getSeconds())}`;
+        }
+        function formatUserLogDuration(loginRaw, logoutRaw) {
+            if (!loginRaw || !logoutRaw) return '';
+            const loginDate = parseUserLogDate(loginRaw);
+            const logoutDate = parseUserLogDate(logoutRaw);
+            if (!loginDate || !logoutDate) return '';
+            const durationMs = logoutDate.getTime() - loginDate.getTime();
+            if (!Number.isFinite(durationMs) || durationMs < 0) return '';
+            const totalSeconds = Math.floor(durationMs / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+        function renderUserActivityLog(username) {
+            const tbody = document.getElementById('user-log-table-body');
+            const summary = document.getElementById('user-log-summary');
+            if (!tbody) return;
+            const cleanUsername = String(username || '').trim();
+            const normalizedUsername = cleanUsername.toLowerCase();
+            const userRows = userLogRows.filter((row) =>
+                String(row.Username || row.username || '').trim().toLowerCase() === normalizedUsername
+            ).sort((a, b) => {
+                const aTime = parseUserLogDate(a['Login Time'] || a.loginTime)?.getTime() || 0;
+                const bTime = parseUserLogDate(b['Login Time'] || b.loginTime)?.getTime() || 0;
+                return bTime - aTime;
+            });
+            if (summary) summary.textContent = `${cleanUsername} • ${userRows.length} aktivitas login`;
+            if (!userRows.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-sm text-slate-400">Belum ada aktivitas untuk user ini</td></tr>';
+                return;
+            }
+            tbody.innerHTML = userRows.map((row) => {
+                const loginTime = row['Login Time'] || row.loginTime || '';
+                const logoutTime = row['Logout Time'] || row.logoutTime || '';
+                const lastActivity = row['Last Activity'] || row.lastActivity || '';
+                const duration = formatUserLogDuration(loginTime, logoutTime);
+                return `<tr class="hover:bg-slate-50/80">
+                    <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(cleanUsername)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600 tabular-nums">${escapeHtml(formatUserLogDate(loginTime))}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600 tabular-nums">${escapeHtml(logoutTime ? formatUserLogDate(logoutTime) : '-')}</td>
+                    <td class="py-3 px-4 text-center text-xs font-semibold text-slate-700 tabular-nums">${escapeHtml(duration)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-500 tabular-nums">${escapeHtml(formatUserLogDate(lastActivity))}</td>
+                </tr>`;
+            }).join('');
+        }
+        function openUserActivityLog(username) {
+            const cleanUsername = String(username || '').trim();
+            if (!cleanUsername) return;
+            activeUserLogUsername = cleanUsername;
+            const modal = document.getElementById('user-log-modal');
+            const title = document.getElementById('user-log-title');
+            if (title) title.textContent = `Log Aktivitas — ${cleanUsername}`;
+            renderUserActivityLog(cleanUsername);
+            if (modal) modal.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+            syncUserLogStatus(false);
+        }
+        function closeUserActivityLog() {
+            const modal = document.getElementById('user-log-modal');
+            if (modal) modal.classList.add('hidden');
+            activeUserLogUsername = '';
         }
         function startUserLogPolling() {
             stopUserLogPolling();
