@@ -1826,6 +1826,8 @@
         const OPNAME_SHEET_NAME = 'Stok Opname';
         const USER_SHEET_NAME = 'User';
         const MESSAGE_SHEET_NAME = 'Pesan';
+        const USER_LOG_SHEET_NAME = 'userlog';
+        const USER_IDLE_TIMEOUT_MS = 60 * 60 * 1000;
         const DEFAULT_APPS_SCRIPT_WEB_APP_URL = 'https://kfi-general-warehouse-auth.andistraightedge71.workers.dev';
         const WORKER_SETTINGS_PASSWORD_HASH = '08d649040d77fee8716404d8aeda78fb9f62b3e9f2bdb0374fafb7e32be604ba';
 
@@ -2158,6 +2160,10 @@
         let autoRefreshSeconds = 30;
         let countdownInterval = null;
         let searchDebounceTimer = null;
+        let userActivityTimer = null;
+        let lastUserActivityAt = 0;
+        let userActivityBound = false;
+        let automaticLogoutInProgress = false;
 
         function escapeHtml(str) {
             return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -2169,6 +2175,11 @@
             const now = new Date();
             const pad = (n) => String(n).padStart(2, '0');
             return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        }
+        function getFormattedNowWithSeconds() {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
         }
         function formatDisplayDateTime(rawVal) {
             if (!rawVal) return '';
@@ -3012,6 +3023,7 @@
             if (window.lucide) lucide.createIcons();
         }
         function showLoginScreen() {
+            stopUserActivityMonitor();
             const loginEl = document.getElementById('login-screen');
             const appEl = document.getElementById('app-shell');
             const floatingBtn = document.getElementById('floating-cart-btn');
@@ -3073,6 +3085,7 @@
             refreshAllUI();
             switchView(activeView || 'dashboard');
             startAutoRefreshTimer();
+            startUserActivityMonitor();
             if (showWelcome) showToast(`Selamat datang, ${displayUser}.`, 'success');
             if (window.lucide) lucide.createIcons();
         }
@@ -3130,11 +3143,13 @@
                 throw new Error('Server autentikasi mengembalikan sesi yang tidak lengkap');
             }
             const sessionExpiry = new Date(Number(result.expiresAt) || Date.now() + 12 * 60 * 60 * 1000).toISOString();
+            const userLogSessionId = createUserLogSessionId();
             sessionStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify({
                 username: result.user.Username,
                 role: result.user.Role,
                 sessionToken: result.token,
-                sessionExpiry
+                sessionExpiry,
+                userLogSessionId
             }));
             if (remember) localStorage.setItem(STORAGE_KEY_REMEMBER, JSON.stringify({ username: result.user.Username }));
             else localStorage.removeItem(STORAGE_KEY_REMEMBER);
@@ -3144,6 +3159,7 @@
             await syncUsersFromSpreadsheet(false);
             const latestUser = usersList.find((user) => String(user.Username || '').toLowerCase() === String(result.user.Username).toLowerCase());
             if (latestUser) currentUser = latestUser;
+            await recordUserLogActivity('login', getFormattedNowWithSeconds());
             enterMainApp(currentUser, true);
             await syncProductsFromSpreadsheet(false);
             await syncRequestsFromSpreadsheet(false);
@@ -3204,22 +3220,118 @@
             }
         }
         function handleLogoutClick() {
-            openConfirmModal('Konfirmasi Logout', 'Apakah Anda yakin ingin keluar dari sesi Admin Panel?', () => {
-                requestWorkerAuth('/auth/logout', 'POST', {}).catch((error) => {
-                    console.warn('Sesi tidak dapat dicabut di server:', error);
-                    showToast('Sesi di perangkat ini ditutup, tetapi server tidak dapat mengonfirmasi logout.', 'error');
-                });
-                currentUser = null; cartItems = [];
-                try {
-                    Object.keys(localStorage).forEach((key) => { if (key.toLowerCase().includes('cart') || key.toLowerCase().includes('keranjang')) localStorage.removeItem(key); });
-                    Object.keys(sessionStorage).forEach((key) => { if (key.toLowerCase().includes('cart') || key.toLowerCase().includes('keranjang')) sessionStorage.removeItem(key); });
-                } catch (e) { console.error(e); }
-                renderCartItems(); updateCartBadge();
-                sessionStorage.removeItem(STORAGE_KEY_SESSION);
-                document.querySelectorAll('input[type="text"], input[type="password"], input[type="email"], textarea').forEach((el) => { el.value = ''; });
-                closeConfirmModal(); showLoginScreen();
-                showToast('Anda telah logout', 'success');
+            openConfirmModal('Konfirmasi Logout', 'Apakah Anda yakin ingin keluar dari sesi Admin Panel?', async () => {
+                await performUserLogout('manual');
             });
+        }
+        function createUserLogSessionId() {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return window.crypto.randomUUID();
+            }
+            return `userlog-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        }
+        function getOrCreateUserLogSessionId() {
+            try {
+                const session = JSON.parse(sessionStorage.getItem(STORAGE_KEY_SESSION) || '{}');
+                if (session.userLogSessionId) return session.userLogSessionId;
+                session.userLogSessionId = createUserLogSessionId();
+                sessionStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(session));
+                return session.userLogSessionId;
+            } catch (error) {
+                return createUserLogSessionId();
+            }
+        }
+        async function recordUserLogActivity(eventType, activityTime = getFormattedNowWithSeconds()) {
+            const username = String(currentUser?.Username || '').trim();
+            if (!username) return false;
+            const webAppUrl = getSharedWebAppUrl();
+            if (!webAppUrl) return false;
+            try {
+                const sessionId = getOrCreateUserLogSessionId();
+                const res = await fetch(webAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'logUserActivity',
+                        sheetName: USER_LOG_SHEET_NAME,
+                        username,
+                        sessionId,
+                        event: eventType,
+                        activityTime
+                    })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const result = await res.json().catch(() => ({}));
+                if (result.success === false) throw new Error(result.error || 'Gagal mencatat aktivitas user');
+                return true;
+            } catch (error) {
+                console.warn(`Gagal mencatat ${eventType} user:`, error);
+                return false;
+            }
+        }
+        function resetUserActivityTimer() {
+            lastUserActivityAt = Date.now();
+            if (userActivityTimer) clearTimeout(userActivityTimer);
+            userActivityTimer = setTimeout(checkUserIdleTimeout, USER_IDLE_TIMEOUT_MS);
+        }
+        function checkUserIdleTimeout() {
+            if (!currentUser) return;
+            const elapsed = Date.now() - lastUserActivityAt;
+            if (elapsed >= USER_IDLE_TIMEOUT_MS) {
+                performUserLogout('idle');
+                return;
+            }
+            if (userActivityTimer) clearTimeout(userActivityTimer);
+            userActivityTimer = setTimeout(checkUserIdleTimeout, USER_IDLE_TIMEOUT_MS - elapsed);
+        }
+        function handleUserActivity() {
+            if (!currentUser) return;
+            resetUserActivityTimer();
+        }
+        function startUserActivityMonitor() {
+            stopUserActivityMonitor();
+            automaticLogoutInProgress = false;
+            lastUserActivityAt = Date.now();
+            const activityEvents = ['pointerdown', 'keydown', 'touchstart', 'scroll', 'mousemove'];
+            activityEvents.forEach((eventName) => document.addEventListener(eventName, handleUserActivity, { passive: true }));
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            userActivityBound = true;
+            resetUserActivityTimer();
+        }
+        function stopUserActivityMonitor() {
+            if (userActivityTimer) {
+                clearTimeout(userActivityTimer);
+                userActivityTimer = null;
+            }
+            if (userActivityBound) {
+                ['pointerdown', 'keydown', 'touchstart', 'scroll', 'mousemove'].forEach((eventName) =>
+                    document.removeEventListener(eventName, handleUserActivity));
+                document.removeEventListener('visibilitychange', handleVisibilityChange);
+                userActivityBound = false;
+            }
+        }
+        function handleVisibilityChange() {
+            if (document.visibilityState === 'visible') checkUserIdleTimeout();
+        }
+        async function performUserLogout(reason = 'manual') {
+            if (automaticLogoutInProgress && reason === 'idle') return;
+            if (reason === 'idle') automaticLogoutInProgress = true;
+            stopUserActivityMonitor();
+            const username = String(currentUser?.Username || '').trim();
+            if (username) await recordUserLogActivity('logout', getFormattedNowWithSeconds());
+            requestWorkerAuth('/auth/logout', 'POST', {}).catch((error) => {
+                console.warn('Sesi tidak dapat dicabut di server:', error);
+            });
+            currentUser = null; cartItems = [];
+            try {
+                Object.keys(localStorage).forEach((key) => { if (key.toLowerCase().includes('cart') || key.toLowerCase().includes('keranjang')) localStorage.removeItem(key); });
+                Object.keys(sessionStorage).forEach((key) => { if (key.toLowerCase().includes('cart') || key.toLowerCase().includes('keranjang')) sessionStorage.removeItem(key); });
+            } catch (e) { console.error(e); }
+            renderCartItems(); updateCartBadge();
+            sessionStorage.removeItem(STORAGE_KEY_SESSION);
+            document.querySelectorAll('input[type="text"], input[type="password"], input[type="email"], textarea').forEach((el) => { el.value = ''; });
+            closeConfirmModal(); showLoginScreen();
+            showToast(reason === 'idle' ? 'Logout otomatis karena tidak ada aktivitas selama 60 menit.' : 'Anda telah logout', reason === 'idle' ? 'error' : 'success');
         }
         async function pushLastLoginToSpreadsheet(username, lastLoginStr) {
             const cleanUser = String(username || '').trim();
