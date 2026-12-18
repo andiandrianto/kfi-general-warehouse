@@ -1013,7 +1013,6 @@
                                         <th class="py-3.5 px-4">Last Login</th>
                                         <th class="py-3.5 px-4 text-right">Aksi</th>
                                         <th class="py-3.5 px-4 text-center">Status Login</th>
-                                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Nama Perangkat</th>
                                     </tr>
                                 </thead>
                                 <tbody id="users-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -1605,7 +1604,6 @@
                                     <th class="py-3 px-4">Login Time</th>
                                     <th class="py-3 px-4">Logout Time</th>
                                     <th class="py-3 px-4 text-center">Duration</th>
-                                    <th class="py-3 px-4">Nama Perangkat</th>
                                     <th class="py-3 px-4">Last Activity</th>
                                 </tr>
                             </thead>
@@ -2221,7 +2219,6 @@
         let userActivityBound = false;
         let automaticLogoutInProgress = false;
         let userLogStatusByUsername = {};
-        let userLogDeviceByUsername = {};
         let userLogRows = [];
         let activeUserLogUsername = '';
         let userLogPollInterval = null;
@@ -2496,7 +2493,7 @@
             const tbody = document.getElementById('users-table-body');
             if (!tbody) return;
             if (!Array.isArray(usersList) || usersList.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-sm text-slate-400">Belum ada user terdaftar di sheet "${escapeHtml(USER_SHEET_NAME)}"</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-sm text-slate-400">Belum ada user terdaftar di sheet "${escapeHtml(USER_SHEET_NAME)}"</td></tr>`;
                 return;
             }
             tbody.innerHTML = usersList.map((u) => {
@@ -2506,7 +2503,6 @@
                 const statusBadge = isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
                 const loginStatus = String(userLogStatusByUsername[String(u.Username || '').trim().toLowerCase()] || 'offline').toLowerCase();
                 const isOnline = loginStatus === 'online';
-                const deviceInfo = String(userLogDeviceByUsername[String(u.Username || '').trim().toLowerCase()] || '').trim();
                 const loginLamp = isOnline
                     ? '<span class="relative inline-flex" title="Online"><span class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-40 animate-ping"></span><span class="relative inline-flex w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-emerald-100"></span></span>'
                     : '<span class="inline-flex w-3 h-3 rounded-full bg-rose-500 ring-2 ring-rose-100" title="Offline"></span>';
@@ -2537,7 +2533,6 @@
                     <td class="py-3.5 px-4 text-center">
                         <span class="inline-flex items-center justify-center" aria-label="${isOnline ? 'Online' : 'Offline'}">${loginLamp}</span>
                     </td>
-                    <td class="py-3.5 px-4 text-center text-xs text-slate-600 whitespace-nowrap">${escapeHtml(deviceInfo || '-')}</td>
                 </tr>`;
             }).join('');
         }
@@ -2998,23 +2993,13 @@
                 if (payload.success === false) throw new Error(payload.error || 'Gagal memuat status user');
                 const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
                 userLogRows = rows;
-                const latestRowsByUsername = {};
+                const latestByUsername = {};
                 rows.forEach((row) => {
                     const username = String(row.Username || row.username || '').trim().toLowerCase();
                     if (!username) return;
-                    const loginTime = parseUserLogDate(row['Login Time'] || row.loginTime || '')?.getTime() || 0;
-                    const current = latestRowsByUsername[username];
-                    const currentTime = current ? parseUserLogDate(current['Login Time'] || current.loginTime || '')?.getTime() || 0 : -1;
-                    if (!current || loginTime >= currentTime) latestRowsByUsername[username] = row;
-                });
-                const latestByUsername = {};
-                const latestDeviceByUsername = {};
-                Object.entries(latestRowsByUsername).forEach(([username, row]) => {
                     latestByUsername[username] = String(row['Login Status'] || row.loginStatus || row.status || 'offline').trim().toLowerCase();
-                    latestDeviceByUsername[username] = String(row['Nama Perangkat'] || row['Device / OS'] || row.deviceInfo || row.deviceOs || row.device || '').trim();
                 });
                 userLogStatusByUsername = latestByUsername;
-                userLogDeviceByUsername = latestDeviceByUsername;
                 renderUsersTable();
                 if (activeUserLogUsername) renderUserActivityLog(activeUserLogUsername);
                 if (notify) showToast('Status online/offline diperbarui', 'success');
@@ -3062,21 +3047,19 @@
             });
             if (summary) summary.textContent = `${cleanUsername} • ${userRows.length} aktivitas login`;
             if (!userRows.length) {
-                tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-sm text-slate-400">Belum ada aktivitas untuk user ini</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-sm text-slate-400">Belum ada aktivitas untuk user ini</td></tr>';
                 return;
             }
             tbody.innerHTML = userRows.map((row) => {
                 const loginTime = row['Login Time'] || row.loginTime || '';
                 const logoutTime = row['Logout Time'] || row.logoutTime || '';
                 const lastActivity = row['Last Activity'] || row.lastActivity || '';
-                const deviceInfo = row['Nama Perangkat'] || row['Device / OS'] || row.deviceInfo || row.deviceOs || row.device || '';
                 const duration = formatUserLogDuration(loginTime, logoutTime);
                 return `<tr class="hover:bg-slate-50/80">
                     <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(cleanUsername)}</td>
                     <td class="py-3 px-4 text-xs text-slate-600 tabular-nums">${escapeHtml(formatUserLogDate(loginTime))}</td>
                     <td class="py-3 px-4 text-xs text-slate-600 tabular-nums">${escapeHtml(logoutTime ? formatUserLogDate(logoutTime) : '-')}</td>
                     <td class="py-3 px-4 text-center text-xs font-semibold text-slate-700 tabular-nums">${escapeHtml(duration)}</td>
-                    <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(deviceInfo || '-')}</td>
                     <td class="py-3 px-4 text-xs text-slate-500 tabular-nums">${escapeHtml(formatUserLogDate(lastActivity))}</td>
                 </tr>`;
             }).join('');
@@ -3482,58 +3465,6 @@
                 return createUserLogSessionId();
             }
         }
-        function getDeviceInfo() {
-            const ua = navigator.userAgent || '';
-            const uaData = navigator.userAgentData || {};
-            const platform = String(uaData.platform || navigator.platform || '').trim();
-            let os = platform || 'OS tidak diketahui';
-            let deviceType = 'Desktop';
-            let browserName = 'Browser tidak diketahui';
-            let browserVersion = '';
-
-            const browserPatterns = [
-                ['Edge', /(?:Edg|Edge|EdgiOS)\/([\d.]+)/i],
-                ['Opera', /(?:OPR|Opera)\/([\d.]+)/i],
-                ['Samsung Internet', /SamsungBrowser\/([\d.]+)/i],
-                ['Firefox', /Firefox\/([\d.]+)/i],
-                ['Chrome', /(?:Chrome|CriOS)\/([\d.]+)/i],
-                ['Safari', /Version\/([\d.]+).*Safari/i]
-            ];
-            for (const [name, pattern] of browserPatterns) {
-                const match = ua.match(pattern);
-                if (match) {
-                    browserName = name;
-                    browserVersion = match[1];
-                    break;
-                }
-            }
-
-            if (/Android/i.test(ua)) {
-                os = `Android ${String(ua.match(/Android\s+([\d.]+)/i)?.[1] || '').trim()}`.trim();
-                deviceType = /Tablet/i.test(ua) || uaData.mobile === false ? 'Tablet' : 'Mobile';
-            } else if (/iPhone/i.test(ua)) {
-                os = 'iOS';
-                deviceType = 'Mobile';
-            } else if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
-                os = 'iPadOS';
-                deviceType = 'Tablet';
-            } else if (/Windows/i.test(ua)) {
-                os = /Windows NT 10\.0/i.test(ua) ? 'Windows 10/11' : 'Windows';
-            } else if (/Macintosh|Mac OS/i.test(ua)) {
-                os = 'macOS';
-            } else if (/CrOS/i.test(ua)) {
-                os = 'Chrome OS';
-            } else if (/Linux/i.test(ua)) {
-                os = 'Linux';
-            }
-
-            if (/Mobi/i.test(ua) && deviceType === 'Desktop') deviceType = 'Mobile';
-            const browser = browserVersion ? `${browserName} ${browserVersion}` : browserName;
-            const cpuCount = Number(navigator.hardwareConcurrency) > 0
-                ? `${navigator.hardwareConcurrency} inti`
-                : 'CPU tidak tersedia';
-            return `${deviceType} • ${os} • ${browser} • CPU ${cpuCount}`;
-        }
         async function recordUserLogActivity(eventType, activityTime = getFormattedNowWithSeconds()) {
             const username = String(currentUser?.Username || '').trim();
             if (!username) return false;
@@ -3550,8 +3481,7 @@
                         username,
                         sessionId,
                         event: eventType,
-                        activityTime,
-                        deviceInfo: getDeviceInfo()
+                        activityTime
                     })
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
