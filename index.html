@@ -4756,8 +4756,7 @@
             if (!prod || !images.length) return;
             const imageUrl = images[Math.min(currentDetailImageIndex, images.length - 1)];
             openConfirmModal('Hapus Gambar', `Hapus gambar ${currentDetailImageIndex + 1} dari produk ${prod.sku}?`, async () => {
-                const confirmBtn = document.getElementById('confirm-action-btn');
-                if (confirmBtn) confirmBtn.disabled = true;
+                setConfirmLoadingState(true, 'Menghapus...');
                 try {
                     const result = await removeImageFromSharedStorage(prod, imageUrl);
                     const remainingImages = images.filter((url, index) => index !== currentDetailImageIndex);
@@ -4772,6 +4771,7 @@
                     renderDetailImageThumbnails(updatedImages);
                     saveProducts();
                     renderCatalogTable();
+                    setConfirmLoadingState(false);
                     closeConfirmModal();
                     if (!updatedImages.length) closeSingleZoomImage();
                     showToast(`Gambar produk ${prod.sku} berhasil dihapus`, 'success');
@@ -4779,7 +4779,7 @@
                     console.error('Gagal menghapus gambar produk:', err);
                     showToast(`Gagal menghapus gambar: ${err.message || 'Kesalahan penyimpanan'}`, 'error');
                 } finally {
-                    if (confirmBtn) confirmBtn.disabled = false;
+                    setConfirmLoadingState(false);
                 }
             });
         }
