@@ -386,6 +386,41 @@
             color: #e2e8f0;
             border-color: rgba(148, 163, 184, .35);
         }
+        html.dark-grey-mode,
+        html.dark-grey-mode body {
+            background: #2b2f33 !important;
+            color: #e8eaed;
+        }
+        html.dark-grey-mode #app-shell {
+            background: radial-gradient(circle at 100% 0%, rgba(156, 163, 175, .12), transparent 32rem), #2b2f33 !important;
+        }
+        html.dark-grey-mode .bg-white,
+        html.dark-grey-mode .bg-slate-50,
+        html.dark-grey-mode .bg-slate-50\/70,
+        html.dark-grey-mode .bg-slate-50\/95,
+        html.dark-grey-mode .bg-slate-100,
+        html.dark-grey-mode .bg-slate-200 {
+            background-color: #3a3f44 !important;
+        }
+        html.dark-grey-mode .bg-slate-50\/60,
+        html.dark-grey-mode .bg-slate-50\/90 {
+            background-color: rgba(58, 63, 68, .92) !important;
+        }
+        html.dark-grey-mode input,
+        html.dark-grey-mode select,
+        html.dark-grey-mode textarea {
+            background-color: #34383d !important;
+            color: #f1f3f4 !important;
+            border-color: #555b61 !important;
+        }
+        html.dark-grey-mode #admin-sidebar {
+            background: linear-gradient(180deg, #34383d 0%, #24282b 100%) !important;
+        }
+        html.dark-grey-mode #theme-toggle {
+            background: rgba(58, 63, 68, .92);
+            color: #f1f3f4;
+            border-color: rgba(203, 213, 225, .35);
+        }
     </style>
 </head>
 <body class="bg-[#f4f6f9] text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-700">
@@ -5835,27 +5870,40 @@
         }
         window.addEventListener('scroll', updateBackToTopButton, { passive: true });
         updateBackToTopButton();
-        function applyThemeMode(isDark) {
-            document.documentElement.classList.toggle('dark-mode', isDark);
+        function applyThemeMode(mode) {
+            const normalizedMode = ['light', 'dark', 'dark-grey'].includes(mode) ? mode : 'light';
+            const root = document.documentElement;
+            root.classList.toggle('dark-mode', normalizedMode !== 'light');
+            root.classList.toggle('dark-grey-mode', normalizedMode === 'dark-grey');
+            root.dataset.theme = normalizedMode;
             const icon = document.getElementById('theme-toggle-icon');
             const toggle = document.getElementById('theme-toggle');
-            if (icon) icon.textContent = isDark ? '☀' : '☾';
+            const themeOptions = {
+                light: { icon: '☾', title: 'Aktifkan Dark Mode' },
+                dark: { icon: '☀', title: 'Aktifkan Dark Grey Mode' },
+                'dark-grey': { icon: '◐', title: 'Aktifkan Light Mode' }
+            };
+            const option = themeOptions[normalizedMode];
+            if (icon) icon.textContent = option.icon;
             if (toggle) {
-                const title = isDark ? 'Aktifkan Light Mode' : 'Aktifkan Dark Mode';
-                toggle.setAttribute('aria-label', title);
-                toggle.setAttribute('title', title);
+                toggle.setAttribute('aria-label', option.title);
+                toggle.setAttribute('title', option.title);
             }
         }
         function initializeThemeMode() {
             let savedMode = null;
             try { savedMode = localStorage.getItem('general-warehouse-theme'); } catch (e) { savedMode = null; }
             const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            applyThemeMode(savedMode ? savedMode === 'dark' : prefersDark);
+            const initialMode = savedMode === 'dark-grey' || savedMode === 'dark' || savedMode === 'light'
+                ? savedMode
+                : (prefersDark ? 'dark' : 'light');
+            applyThemeMode(initialMode);
         }
         function toggleThemeMode() {
-            const isDark = !document.documentElement.classList.contains('dark-mode');
-            applyThemeMode(isDark);
-            try { localStorage.setItem('general-warehouse-theme', isDark ? 'dark' : 'light'); } catch (e) { console.warn('Preferensi tema tidak dapat disimpan:', e); }
+            const currentMode = document.documentElement.dataset.theme || 'light';
+            const nextMode = currentMode === 'light' ? 'dark' : (currentMode === 'dark' ? 'dark-grey' : 'light');
+            applyThemeMode(nextMode);
+            try { localStorage.setItem('general-warehouse-theme', nextMode); } catch (e) { console.warn('Preferensi tema tidak dapat disimpan:', e); }
         }
         window.addEventListener('DOMContentLoaded', initializeThemeMode);
         window.addEventListener('DOMContentLoaded', initApp);
