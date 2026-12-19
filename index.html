@@ -1605,6 +1605,7 @@
                                     <th class="py-3 px-4">Logout Time</th>
                                     <th class="py-3 px-4 text-center">Duration</th>
                                     <th class="py-3 px-4">Last Activity</th>
+                                    <th class="py-3 px-4">Perangkat</th>
                                 </tr>
                             </thead>
                             <tbody id="user-log-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -3047,13 +3048,14 @@
             });
             if (summary) summary.textContent = `${cleanUsername} • ${userRows.length} aktivitas login`;
             if (!userRows.length) {
-                tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-sm text-slate-400">Belum ada aktivitas untuk user ini</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-sm text-slate-400">Belum ada aktivitas untuk user ini</td></tr>';
                 return;
             }
             tbody.innerHTML = userRows.map((row) => {
                 const loginTime = row['Login Time'] || row.loginTime || '';
                 const logoutTime = row['Logout Time'] || row.logoutTime || '';
                 const lastActivity = row['Last Activity'] || row.lastActivity || '';
+                const device = row['Perangkat'] || row.perangkat || row.device || 'Tidak diketahui';
                 const duration = formatUserLogDuration(loginTime, logoutTime);
                 return `<tr class="hover:bg-slate-50/80">
                     <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(cleanUsername)}</td>
@@ -3061,6 +3063,7 @@
                     <td class="py-3 px-4 text-xs text-slate-600 tabular-nums">${escapeHtml(logoutTime ? formatUserLogDate(logoutTime) : '-')}</td>
                     <td class="py-3 px-4 text-center text-xs font-semibold text-slate-700 tabular-nums">${escapeHtml(duration)}</td>
                     <td class="py-3 px-4 text-xs text-slate-500 tabular-nums">${escapeHtml(formatUserLogDate(lastActivity))}</td>
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-700">${escapeHtml(device)}</td>
                 </tr>`;
             }).join('');
         }
@@ -3481,7 +3484,8 @@
                         username,
                         sessionId,
                         event: eventType,
-                        activityTime
+                        activityTime,
+                        device: getDeviceType()
                     })
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -3492,6 +3496,18 @@
                 console.warn(`Gagal mencatat ${eventType} user:`, error);
                 return false;
             }
+        }
+        function getDeviceType() {
+            const ua = String(navigator.userAgent || '');
+            const uaData = navigator.userAgentData;
+            if (uaData && uaData.mobile === true) return 'Smartphone';
+            if (/iPad/i.test(ua) ||
+                (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1) ||
+                (/Android/i.test(ua) && !/Mobile/i.test(ua))) {
+                return 'Tablet';
+            }
+            if (/Mobi|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return 'Smartphone';
+            return 'Desktop';
         }
         function resetUserActivityTimer() {
             lastUserActivityAt = Date.now();
