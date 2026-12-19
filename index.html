@@ -332,32 +332,32 @@
             background-color: rgba(15, 23, 42, .92) !important;
             border-color: rgba(148, 163, 184, .28) !important;
         }
-        html:not(.dark-mode) #login-screen {
+        html:not(.dark-mode):not(.grey-mode) #login-screen {
             background: #f4f6f9 !important;
         }
-        html:not(.dark-mode) #login-screen > div {
+        html:not(.dark-mode):not(.grey-mode) #login-screen > div {
             background: #ffffff !important;
             border-color: #e2e8f0 !important;
         }
-        html:not(.dark-mode) #login-screen .text-white {
+        html:not(.dark-mode):not(.grey-mode) #login-screen .text-white {
             color: #0f172a !important;
         }
-        html:not(.dark-mode) #login-screen .text-slate-400,
-        html:not(.dark-mode) #login-screen .text-slate-300 {
+        html:not(.dark-mode):not(.grey-mode) #login-screen .text-slate-400,
+        html:not(.dark-mode):not(.grey-mode) #login-screen .text-slate-300 {
             color: #64748b !important;
         }
-        html:not(.dark-mode) #login-screen input {
+        html:not(.dark-mode):not(.grey-mode) #login-screen input {
             background: #f8fafc !important;
             color: #0f172a !important;
             border-color: #cbd5e1 !important;
         }
-        html:not(.dark-mode) #login-screen input::placeholder {
+        html:not(.dark-mode):not(.grey-mode) #login-screen input::placeholder {
             color: #94a3b8 !important;
         }
-        html:not(.dark-mode) #login-loading-overlay {
+        html:not(.dark-mode):not(.grey-mode) #login-loading-overlay {
             background: rgba(255, 255, 255, .92) !important;
         }
-        html:not(.dark-mode) #worker-settings-details button[type="submit"] {
+        html:not(.dark-mode):not(.grey-mode) #worker-settings-details button[type="submit"] {
             background: #e2e8f0 !important;
             color: #334155 !important;
         }
@@ -386,40 +386,83 @@
             color: #e2e8f0;
             border-color: rgba(148, 163, 184, .35);
         }
-        html.dark-grey-mode,
-        html.dark-grey-mode body {
-            background: #2b2f33 !important;
-            color: #e8eaed;
+        html.grey-mode,
+        html.grey-mode body {
+            background: #cfd4da !important;
+            color: #1f2937;
         }
-        html.dark-grey-mode #app-shell {
-            background: radial-gradient(circle at 100% 0%, rgba(156, 163, 175, .12), transparent 32rem), #2b2f33 !important;
+        html.grey-mode #app-shell {
+            background: radial-gradient(circle at 100% 0%, rgba(255, 255, 255, .38), transparent 32rem), #cfd4da !important;
         }
-        html.dark-grey-mode .bg-white,
-        html.dark-grey-mode .bg-slate-50,
-        html.dark-grey-mode .bg-slate-50\/70,
-        html.dark-grey-mode .bg-slate-50\/95,
-        html.dark-grey-mode .bg-slate-100,
-        html.dark-grey-mode .bg-slate-200 {
-            background-color: #3a3f44 !important;
+        html.grey-mode .bg-white,
+        html.grey-mode .bg-slate-50,
+        html.grey-mode .bg-slate-50\/70,
+        html.grey-mode .bg-slate-50\/95,
+        html.grey-mode .bg-slate-100,
+        html.grey-mode .bg-slate-200 {
+            background-color: #dde1e5 !important;
         }
-        html.dark-grey-mode .bg-slate-50\/60,
-        html.dark-grey-mode .bg-slate-50\/90 {
-            background-color: rgba(58, 63, 68, .92) !important;
+        html.grey-mode .bg-slate-50\/60,
+        html.grey-mode .bg-slate-50\/90 {
+            background-color: rgba(221, 225, 229, .92) !important;
         }
-        html.dark-grey-mode input,
-        html.dark-grey-mode select,
-        html.dark-grey-mode textarea {
-            background-color: #34383d !important;
-            color: #f1f3f4 !important;
-            border-color: #555b61 !important;
+        html.grey-mode .text-slate-900,
+        html.grey-mode .text-slate-800,
+        html.grey-mode .text-slate-700 {
+            color: #111827 !important;
         }
-        html.dark-grey-mode #admin-sidebar {
-            background: linear-gradient(180deg, #34383d 0%, #24282b 100%) !important;
+        html.grey-mode .text-slate-600,
+        html.grey-mode .text-slate-500,
+        html.grey-mode .text-slate-400 {
+            color: #4b5563 !important;
         }
-        html.dark-grey-mode #theme-toggle {
-            background: rgba(58, 63, 68, .92);
-            color: #f1f3f4;
-            border-color: rgba(203, 213, 225, .35);
+        html.grey-mode .border-slate-200,
+        html.grey-mode .border-slate-200\/80,
+        html.grey-mode .border-slate-100 {
+            border-color: #9ca3af !important;
+        }
+        html.grey-mode input,
+        html.grey-mode select,
+        html.grey-mode textarea {
+            background-color: #e5e7eb !important;
+            color: #111827 !important;
+            border-color: #9ca3af !important;
+        }
+        html.grey-mode table tbody tr:nth-child(even) {
+            background-color: rgba(229, 231, 235, .55);
+        }
+        html.grey-mode table tbody tr:hover {
+            background-color: rgba(255, 255, 255, .52) !important;
+        }
+        html.grey-mode #admin-sidebar {
+            background: linear-gradient(180deg, #9ca3af 0%, #6b7280 100%) !important;
+        }
+        html.grey-mode #theme-toggle {
+            background: rgba(221, 225, 229, .94);
+            color: #111827;
+            border-color: rgba(75, 85, 99, .42);
+        }
+        html.grey-mode #login-screen {
+            background: #cfd4da !important;
+        }
+        html.grey-mode #login-screen > div {
+            background: #dde1e5 !important;
+            border-color: #9ca3af !important;
+        }
+        html.grey-mode #login-screen .text-white {
+            color: #111827 !important;
+        }
+        html.grey-mode #login-screen .text-slate-400,
+        html.grey-mode #login-screen .text-slate-300 {
+            color: #4b5563 !important;
+        }
+        html.grey-mode #login-screen input {
+            background: #e5e7eb !important;
+            color: #111827 !important;
+            border-color: #9ca3af !important;
+        }
+        html.grey-mode #login-loading-overlay {
+            background: rgba(221, 225, 229, .92) !important;
         }
     </style>
 </head>
@@ -5871,17 +5914,18 @@
         window.addEventListener('scroll', updateBackToTopButton, { passive: true });
         updateBackToTopButton();
         function applyThemeMode(mode) {
-            const normalizedMode = ['light', 'dark', 'dark-grey'].includes(mode) ? mode : 'light';
+            const normalizedMode = ['light', 'dark', 'grey'].includes(mode) ? mode : 'light';
             const root = document.documentElement;
-            root.classList.toggle('dark-mode', normalizedMode !== 'light');
-            root.classList.toggle('dark-grey-mode', normalizedMode === 'dark-grey');
+            root.classList.toggle('dark-mode', normalizedMode === 'dark');
+            root.classList.toggle('grey-mode', normalizedMode === 'grey');
+            root.classList.remove('dark-grey-mode');
             root.dataset.theme = normalizedMode;
             const icon = document.getElementById('theme-toggle-icon');
             const toggle = document.getElementById('theme-toggle');
             const themeOptions = {
                 light: { icon: '☾', title: 'Aktifkan Dark Mode' },
-                dark: { icon: '☀', title: 'Aktifkan Dark Grey Mode' },
-                'dark-grey': { icon: '◐', title: 'Aktifkan Light Mode' }
+                dark: { icon: '☀', title: 'Aktifkan Grey Mode' },
+                grey: { icon: '◐', title: 'Aktifkan Light Mode' }
             };
             const option = themeOptions[normalizedMode];
             if (icon) icon.textContent = option.icon;
@@ -5894,14 +5938,14 @@
             let savedMode = null;
             try { savedMode = localStorage.getItem('general-warehouse-theme'); } catch (e) { savedMode = null; }
             const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const initialMode = savedMode === 'dark-grey' || savedMode === 'dark' || savedMode === 'light'
+            const initialMode = savedMode === 'grey' || savedMode === 'dark-grey' || savedMode === 'dark' || savedMode === 'light'
                 ? savedMode
                 : (prefersDark ? 'dark' : 'light');
-            applyThemeMode(initialMode);
+            applyThemeMode(initialMode === 'dark-grey' ? 'grey' : initialMode);
         }
         function toggleThemeMode() {
             const currentMode = document.documentElement.dataset.theme || 'light';
-            const nextMode = currentMode === 'light' ? 'dark' : (currentMode === 'dark' ? 'dark-grey' : 'light');
+            const nextMode = currentMode === 'light' ? 'dark' : (currentMode === 'dark' ? 'grey' : 'light');
             applyThemeMode(nextMode);
             try { localStorage.setItem('general-warehouse-theme', nextMode); } catch (e) { console.warn('Preferensi tema tidak dapat disimpan:', e); }
         }
