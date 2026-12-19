@@ -3063,7 +3063,7 @@
                     <td class="py-3 px-4 text-xs text-slate-600 tabular-nums">${escapeHtml(logoutTime ? formatUserLogDate(logoutTime) : '-')}</td>
                     <td class="py-3 px-4 text-center text-xs font-semibold text-slate-700 tabular-nums">${escapeHtml(duration)}</td>
                     <td class="py-3 px-4 text-xs text-slate-500 tabular-nums">${escapeHtml(formatUserLogDate(lastActivity))}</td>
-                    <td class="py-3 px-4 text-xs font-semibold text-slate-700">${escapeHtml(device)}</td>
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-700 whitespace-pre-line">${escapeHtml(device)}</td>
                 </tr>`;
             }).join('');
         }
@@ -3485,7 +3485,7 @@
                         sessionId,
                         event: eventType,
                         activityTime,
-                        device: getDeviceType()
+                        device: await getDeviceDetails()
                     })
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -3508,6 +3508,79 @@
             }
             if (/Mobi|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return 'Smartphone';
             return 'Desktop';
+        }
+        function getOperatingSystem() {
+            const ua = String(navigator.userAgent || '');
+            const platform = String(navigator.userAgentData?.platform || navigator.platform || '');
+            const androidMatch = ua.match(/Android\s+([\d.]+)/i);
+            if (androidMatch) return `Android ${androidMatch[1]}`;
+            if (/iPhone|iPad|iPod/i.test(ua)) {
+                const iosMatch = ua.match(/OS\s+([\d_]+)/i);
+                return iosMatch ? `iOS ${iosMatch[1].replace(/_/g, '.')}` : 'iOS';
+            }
+            if (/Windows NT/i.test(ua)) return 'Windows';
+            if (/Mac OS X/i.test(ua)) {
+                const macMatch = ua.match(/Mac OS X\s+([\d_]+)/i);
+                return macMatch ? `macOS ${macMatch[1].replace(/_/g, '.')}` : 'macOS';
+            }
+            if (/Linux/i.test(ua) || /Linux/i.test(platform)) return 'Linux';
+            return platform || 'Tidak diketahui';
+        }
+        function getBrowserInfo() {
+            const ua = String(navigator.userAgent || '');
+            const patterns = [
+                ['Edge', /Edg(?:e|A|iOS)?\/([\d.]+)/i],
+                ['Opera', /(?:OPR|Opera)\/([\d.]+)/i],
+                ['Samsung Internet', /SamsungBrowser\/([\d.]+)/i],
+                ['Firefox', /Firefox\/([\d.]+)/i],
+                ['Chrome', /(?:Chrome|CriOS)\/([\d.]+)/i],
+                ['Safari', /Version\/([\d.]+).*Safari/i]
+            ];
+            for (const [name, pattern] of patterns) {
+                const match = ua.match(pattern);
+                if (match) return `${name} ${match[1]}`;
+            }
+            return 'Tidak diketahui';
+        }
+        function formatStorageBytes(bytes) {
+            if (!Number.isFinite(bytes) || bytes < 0) return 'Tidak tersedia';
+            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            let value = bytes;
+            let unitIndex = 0;
+            while (value >= 1024 && unitIndex < units.length - 1) {
+                value /= 1024;
+                unitIndex++;
+            }
+            const decimals = value >= 100 ? 0 : value >= 10 ? 1 : 2;
+            return `${value.toFixed(decimals)} ${units[unitIndex]}`;
+        }
+        async function getStorageStatus() {
+            if (!navigator.storage || typeof navigator.storage.estimate !== 'function') {
+                return 'Tidak tersedia';
+            }
+            try {
+                const estimate = await navigator.storage.estimate();
+                const quota = Number(estimate?.quota);
+                const usage = Number(estimate?.usage);
+                if (!Number.isFinite(quota) || quota <= 0) return 'Tidak tersedia';
+                const available = Math.max(0, quota - (Number.isFinite(usage) ? usage : 0));
+                return `${formatStorageBytes(available)} tersedia / ${formatStorageBytes(quota)} kuota`;
+            } catch (error) {
+                console.warn('Estimasi penyimpanan browser tidak tersedia:', error);
+                return 'Tidak tersedia';
+            }
+        }
+        async function getDeviceDetails() {
+            const cpuCount = Number(navigator.hardwareConcurrency);
+            const cpuText = Number.isFinite(cpuCount) && cpuCount > 0 ? `${cpuCount} inti` : 'Tidak tersedia';
+            const storageText = await getStorageStatus();
+            return [
+                `Jenis perangkat: ${getDeviceType()}`,
+                `Sistem operasi: ${getOperatingSystem()}`,
+                `Browser dan versi: ${getBrowserInfo()}`,
+                `Jumlah inti CPU: ${cpuText}`,
+                `Status penyimpanan: ${storageText}`
+            ].join('\n');
         }
         function resetUserActivityTimer() {
             lastUserActivityAt = Date.now();
