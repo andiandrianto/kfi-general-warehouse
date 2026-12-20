@@ -4227,7 +4227,7 @@
             const filtered = getFilteredProducts();
             if (countLabel) countLabel.textContent = `(${filtered.length} item)`;
             container.className = catalogViewMode === 'grid' ? 'grid gap-4' : 'space-y-3.5';
-            container.style.gridTemplateColumns = catalogViewMode === 'grid' ? 'repeat(auto-fit, minmax(220px, 1fr))' : '';
+            container.style.gridTemplateColumns = catalogViewMode === 'grid' ? 'repeat(auto-fill, minmax(220px, 1fr))' : '';
             if (filtered.length === 0) { container.innerHTML = ''; if (emptyEl) emptyEl.classList.remove('hidden'); if (paginationBar) paginationBar.classList.add('hidden'); return; }
             if (emptyEl) emptyEl.classList.add('hidden');
             const totalItems = filtered.length;
