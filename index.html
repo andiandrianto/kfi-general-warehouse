@@ -4588,7 +4588,16 @@
                 showToast(synced ? `Permintaan ${req.id} ditolak & diperbarui di sheet` : `Permintaan ${req.id} ditolak`, 'error');
             }
         }
-        function getActiveUsersForMessaging() { return (Array.isArray(usersList) ? usersList : []).filter((u) => { const status = String(u.Status || 'active').trim().toLowerCase(); return status === 'active' && String(u.Username || '').trim(); }); }
+        function getActiveUsersForMessaging() {
+            const currentUsername = String(currentUser?.Username || '').trim().toLowerCase();
+            return (Array.isArray(usersList) ? usersList : []).filter((u) => {
+                const status = String(u.Status || 'active').trim().toLowerCase();
+                const username = String(u.Username || '').trim();
+                if (!username || status !== 'active') return false;
+                if (username.toLowerCase() === currentUsername) return false;
+                return true;
+            });
+        }
         function getMessageRecipientUsernames(msg) {
             if (!msg) return [];
             if (Array.isArray(msg.recipients) && msg.recipients.length > 0) return msg.recipients.map((r) => String(r || '').trim()).filter(Boolean);
