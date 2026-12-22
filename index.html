@@ -4303,6 +4303,8 @@
                 const stockBadgeClass = stock === 0 ? 'bg-rose-100 text-rose-700 border-rose-200' : stock <= safetyStock ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-700 border-emerald-200';
                 const imgSrc = resolveProductImageUrl(p.image, p.sku);
                 const isGridView = catalogViewMode === 'grid';
+                const catalogImages = isGridView ? getProductImageList(p.image) : [];
+                const hasCatalogSlider = isGridView && catalogImages.length > 1;
                 const gridInfo = isGridView ? '' : `
                             <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                                 <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold border ${stockBadgeClass}">Stok: ${stock}</span>
@@ -4316,10 +4318,22 @@
                             <div class="text-xs text-slate-500 truncate">${escapeHtml(p.category || 'Lainnya')} • ${escapeHtml(p.notes || 'No Description')}</div>`;
                 return `<div class="${cardSurfaceClass} border rounded-2xl p-4 shadow-2xs hover:shadow-sm transition flex ${isGridView ? 'flex-col justify-between gap-4' : 'flex-col sm:flex-row sm:items-center justify-between gap-4'}">
                     <div class="flex ${isGridView ? 'flex-col' : 'items-start sm:items-center'} gap-3.5 min-w-0">
+                        ${hasCatalogSlider ? `
+                        <div class="catalog-image-slider relative w-full aspect-square shrink-0" data-product-id="${escapeAttr(p.id)}" data-image-index="0">
+                            <button type="button" onclick="openCatalogCardZoom(this)" title="Klik untuk memperbesar gambar"
+                                class="w-full h-full rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center overflow-hidden hover:ring-2 hover:ring-indigo-400 transition cursor-zoom-in">
+                                <img class="catalog-slide-image w-full h-full object-contain" src="${escapeAttr(imgSrc)}" alt="${escapeAttr(p.name)} - foto 1" referrerpolicy="no-referrer" loading="lazy" onerror="handleProductImgError(this, '${escapeAttr(p.sku)}')">
+                            </button>
+                            <button type="button" onclick="changeCatalogCardImage(this, -1)" aria-label="Foto sebelumnya" title="Foto sebelumnya"
+                                class="absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-slate-900/75 text-white hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400 shadow-lg" style="font-size:22px" >&#8249;</button>
+                            <button type="button" onclick="changeCatalogCardImage(this, 1)" aria-label="Foto berikutnya" title="Foto berikutnya"
+                                class="absolute right-1.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-slate-900/75 text-white hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400 shadow-lg" style="font-size:22px" >&#8250;</button>
+                            <span class="catalog-slide-count absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none rounded-full bg-slate-900/80 px-2 py-0.5 text-[11px] font-semibold text-white" aria-live="polite">1 / ${catalogImages.length}</span>
+                        </div>` : `
                         <button type="button" onclick="openZoomForProduct('${escapeAttr(p.id)}')" title="Klik untuk memperbesar gambar"
                             class="${isGridView ? 'w-full aspect-square' : 'w-16 h-16'} rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center overflow-hidden shrink-0 hover:ring-2 hover:ring-indigo-400 transition cursor-zoom-in">
                             <img src="${escapeAttr(imgSrc)}" alt="${escapeHtml(p.name)}" referrerpolicy="no-referrer" loading="lazy" onerror="handleProductImgError(this, '${escapeAttr(p.sku)}')" class="w-full h-full object-contain">
-                        </button>
+                        </button>`}
                         <div class="min-w-0 space-y-1">
                             <div class="text-[11px] font-bold tracking-wider uppercase text-slate-400">${escapeHtml(p.sku)}</div>
                             <button type="button" ${canOpenDetailPopup ? `onclick="openImageLightbox('${escapeAttr(p.id)}')"` : 'disabled aria-disabled="true" title="Detail barang hanya tersedia untuk role admin"'}
@@ -4348,6 +4362,36 @@
                 }
             } else if (paginationBar) paginationBar.classList.add('hidden');
             if (window.lucide) lucide.createIcons();
+        }
+        // Navigasi foto khusus kartu thumbnail katalog. Tidak mengubah data produk.
+        function changeCatalogCardImage(control, direction) {
+            const gallery = control?.closest('.catalog-image-slider');
+            if (!gallery) return;
+            const prod = products.find((p) => String(p.id) === gallery.dataset.productId);
+            if (!prod) return;
+            const images = getProductImageList(prod.image);
+            if (images.length < 2) return;
+            const oldIndex = Number.parseInt(gallery.dataset.imageIndex || '0', 10) || 0;
+            const nextIndex = ((oldIndex + (direction < 0 ? -1 : 1)) % images.length + images.length) % images.length;
+            const img = gallery.querySelector('.catalog-slide-image');
+            if (!img) return;
+            gallery.dataset.imageIndex = String(nextIndex);
+            img.src = resolveProductImageUrl(images[nextIndex], prod.sku);
+            img.alt = `${prod.name || 'Produk'} - foto ${nextIndex + 1}`;
+            const counter = gallery.querySelector('.catalog-slide-count');
+            if (counter) counter.textContent = `${nextIndex + 1} / ${images.length}`;
+        }
+        function openCatalogCardZoom(control) {
+            const gallery = control?.closest('.catalog-image-slider');
+            if (!gallery) return;
+            const prod = products.find((p) => String(p.id) === gallery.dataset.productId);
+            if (!prod) return;
+            openZoomForProduct(prod.id);
+            const images = getProductImageList(prod.image);
+            if (images.length > 1) {
+                currentZoomImageIndex = Math.min(Number.parseInt(gallery.dataset.imageIndex || '0', 10) || 0, images.length - 1);
+                renderZoomImage();
+            }
         }
         function updateCartBadge() {
             const isLoggedIn = Boolean(currentUser);
