@@ -465,6 +465,52 @@
             background: rgba(221, 225, 229, .92) !important;
         }
     </style>
+
+<style>
+/* GW-FINGERPRINT-GRADIENT-V2 */
+/* Hanya mengubah tampilan ikon fingerprint pada halaman login. */
+#passkey-login-btn {
+  border: 2px solid #818cf8 !important;
+  border-radius: 12px;
+  animation: gwFingerprintButton 7s linear infinite;
+  transition: transform .2s, box-shadow .2s;
+}
+#passkey-login-btn svg {
+  width: 23px; height: 23px;
+  color: #a78bfa;
+  stroke: currentColor !important;
+  stroke-width: 2.5px;
+  animation: gwFingerprintColor 7s linear infinite;
+  filter: drop-shadow(0 0 1px #475569);
+}
+/* Latar menyesuaikan khusus warna hitam/putih supaya ikon tidak menghilang. */
+@keyframes gwFingerprintButton {
+  0%,100% { background: #1e293b; border-color: #a78bfa; }
+  14% { background: #1e293b; border-color: #93c5fd; }
+  28% { background: #1e293b; border-color: #f9a8d4; }
+  42% { background: #1e293b; border-color: #67e8f9; }
+  57% { background: #1e293b; border-color: #facc15; }
+  71% { background: #f8fafc; border-color: #334155; }
+  85% { background: #1e293b; border-color: #f8fafc; }
+}
+@keyframes gwFingerprintColor {
+  0%,100% { color:#a78bfa; }
+  14% { color:#93c5fd; }
+  28% { color:#f9a8d4; }
+  42% { color:#67e8f9; }
+  57% { color:#fde047; } /* kuning */
+  71% { color:#020617; } /* hitam pada latar terang */
+  85% { color:#ffffff; } /* putih pada latar gelap */
+}
+#passkey-login-btn:hover { transform: scale(1.05); box-shadow: 0 0 15px rgba(129,140,248,.45); }
+#passkey-login-btn:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
+@media (prefers-reduced-motion:reduce) {
+  #passkey-login-btn, #passkey-login-btn svg { animation: none !important; }
+  #passkey-login-btn { background: #1e293b!important; border-color: #a78bfa!important; }
+  #passkey-login-btn svg { color:#facc15!important; }
+  #passkey-login-btn:hover { transform:none; }
+}
+</style>
 </head>
 <body class="bg-[#f4f6f9] text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-700">
 
@@ -559,7 +605,7 @@
                         <span id="login-btn-text">Login</span>
                     </button>
                     <button type="button" id="passkey-login-btn" onclick="handlePasskeyLogin()"
-                        aria-label="Login dengan Passkey tanpa username" title="Login fingerprint tanpa mengetik username"
+                        aria-label="Login Dengan Fingerprint" title="Login Dengan Fingerprint"
                         class="w-12 shrink-0 rounded-xl border border-indigo-400/40 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-50 disabled:cursor-not-allowed text-indigo-200 transition cursor-pointer inline-flex items-center justify-center">
                         <i data-lucide="fingerprint" class="w-5 h-5"></i>
                     </button>
