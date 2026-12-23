@@ -2145,7 +2145,17 @@
                     const isPublicAuthRoute = requestUrl.pathname.includes('/auth/password') ||
                         requestUrl.pathname.includes('/auth/register') ||
                         requestUrl.pathname.includes('/auth/passkeys/login/');
-                    if (response.status === 401 && !isPublicAuthRoute && currentUser) {
+                    // Verifikasi ulang password untuk menghapus gambar bukan validasi sesi login.
+                    // HTTP 401 dari permintaan ini hanya menolak penghapusan, tidak logout.
+                    const isImageDeletePasswordCheck = (() => {
+                        try {
+                            if (requestUrl.pathname !== base.pathname || typeof options.body !== 'string') return false;
+                            const payload = JSON.parse(options.body);
+                            return payload?.action === 'deleteProductImage' &&
+                                typeof payload.currentPassword === 'string';
+                        } catch (e) { return false; }
+                    })();
+                    if (response.status === 401 && !isPublicAuthRoute && !isImageDeletePasswordCheck && currentUser) {
                         sessionStorage.removeItem(STORAGE_KEY_SESSION);
                         currentUser = null;
                         showLoginScreen();
@@ -2286,7 +2296,12 @@
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify(payload)
             });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!res.ok) {
+                // Password konfirmasi salah: gambar tidak dihapus dan sesi login dipertahankan.
+                if (res.status === 401) throw new Error('Password salah. Penghapusan gambar dibatalkan.');
+                const problem = await res.json().catch(() => ({}));
+                throw new Error(problem.message || problem.error || `HTTP ${res.status}`);
+            }
             const result = await res.json();
             if (result.success === false) throw new Error(result.message || result.error || 'Server menolak penghapusan gambar');
             if (!Array.isArray(result.imageUrls)) throw new Error('Apps Script belum mendukung penghapusan gambar. Deploy versi Code.gs terbaru.');
