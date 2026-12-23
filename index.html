@@ -1590,9 +1590,9 @@
                             <input type="file" id="detail-upload-camera-input" accept="image/*" capture="environment" onchange="handleDetailImageUpload(event)" class="hidden">
                         </div>
                         <div class="grid grid-cols-2 gap-x-6 gap-y-4 text-left">
-                            <div class="pb-2.5 border-b border-slate-100"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">KODE BARANG</div><div id="detail-sku" class="text-sm font-semibold text-slate-800 mt-1">-</div></div>
+                            <div class="pb-2.5 border-b border-slate-100"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">KODE BARANG</div><div class="mt-1 flex items-start gap-1.5 min-w-0"><div id="detail-sku" class="text-sm font-semibold text-slate-800 min-w-0 flex-1">-</div><button type="button" onclick="copyDetailProductText('sku')" title="Salin Kode Barang" aria-label="Salin Kode Barang" class="shrink-0 rounded-lg p-1.5 text-indigo-600 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" ><i data-lucide="copy" class="w-4 h-4"></i></button></div></div>
                             <div class="pb-2.5 border-b border-slate-100"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">STOK</div><div id="detail-stock" class="text-sm font-semibold text-slate-800 mt-1 tabular-nums">0</div></div>
-                            <div class="pb-2.5 border-b border-slate-100"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">NAMA BARANG</div><div id="detail-name" class="text-sm font-semibold text-slate-800 mt-1 leading-snug">-</div></div>
+                            <div class="pb-2.5 border-b border-slate-100"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">NAMA BARANG</div><div class="mt-1 flex items-start gap-1.5 min-w-0"><div id="detail-name" class="text-sm font-semibold text-slate-800 leading-snug min-w-0 flex-1">-</div><button type="button" onclick="copyDetailProductText('name')" title="Salin Nama Barang" aria-label="Salin Nama Barang" class="shrink-0 rounded-lg p-1.5 text-indigo-600 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" ><i data-lucide="copy" class="w-4 h-4"></i></button></div></div>
                             <div class="pb-2.5 border-b border-slate-100"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">SATUAN</div><div id="detail-unit" class="text-sm font-semibold text-slate-800 mt-1 uppercase">-</div></div>
                             <div class="pb-2.5 border-b border-slate-100"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">KATEGORI</div><div id="detail-category" class="text-sm font-semibold text-slate-800 mt-1 uppercase">-</div></div>
                             <div class="pb-2.5 border-b border-slate-100">
@@ -5349,6 +5349,28 @@
                 }
                 showToast(`${prod.sku} berhasil disimpan ke penyimpanan bersama`, 'success');
             } else { showToast(`Foto ${prod.sku} tersimpan di perangkat ini`, 'success'); }
+        }
+        async function copyDetailProductText(field) {
+            const target = field === 'sku' ? 'detail-sku' : field === 'name' ? 'detail-name' : '';
+            if (!target) return;
+            const text = String(document.getElementById(target)?.textContent || '').trim();
+            if (!text || text === '-') { showToast('Teks belum tersedia untuk disalin.', 'error'); return; }
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    // Cadangan untuk konteks yang tidak mendukung Clipboard API.
+                    const temp = document.createElement('textarea');
+                    temp.value = text; temp.readOnly = true;
+                    temp.style.position = 'fixed'; temp.style.left = '-9999px';
+                    document.body.appendChild(temp);
+                    temp.select();
+                    const copied = document.execCommand('copy');
+                    temp.remove();
+                    if (!copied) throw new Error('Tidak dapat menyalin teks.');
+                }
+                showToast(`${field === 'sku' ? 'Kode barang' : 'Nama barang'} berhasil disalin.`, 'success');
+            } catch (err) { showToast('Gagal menyalin. Izinkan akses clipboard atau salin teks secara manual.', 'error'); }
         }
         function selectAllRackInput(inputEl) { if (!inputEl) return; setTimeout(() => { try { inputEl.select(); } catch (e) { console.error(e); } }, 0); }
         function saveDetailRackFromLightbox() {
