@@ -1303,12 +1303,13 @@
                     </div>
                     <div class="px-5 sm:px-6 flex items-center gap-6 border-b border-slate-200">
                         <button type="button" id="msg-tab-compose" onclick="switchMessageModalTab('compose')"
-                            class="px-1 py-3 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 transition cursor-pointer">Tulis Pesan</button>
+                            class="px-1 py-3 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 transition cursor-pointer">✏️ Tulis</button>
                         <button type="button" id="msg-tab-inbox" onclick="switchMessageModalTab('inbox')"
                             class="px-1 py-3 text-sm font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent inline-flex items-center gap-1.5 transition cursor-pointer">
-                            <span>Kotak Pesan</span>
+                            <span>📥 Masuk</span>
                             <span id="tab-inbox-unread-count" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">0</span>
                         </button>
+                        <button type="button" id="msg-tab-outbox-main" onclick="switchMessageModalTab('outbox')" class="px-1 py-3 text-sm font-medium text-slate-500 border-b-2 border-transparent cursor-pointer">📤 Keluar</button>
                     </div>
                     <form id="message-compose-form" onsubmit="handleSendMessage(event)">
                         <div class="p-5 sm:p-6 space-y-5">
@@ -5793,61 +5794,53 @@
             const listEl = document.getElementById('user-messages-list');
             const summaryEl = document.getElementById('msg-read-summary-text');
             if (!listEl) return;
-            const userMsgs = getMessagesForCurrentUser().filter((message) =>
-                messageDirectionFilter === 'OUTBOX'
-                    ? isMessageSentByCurrentUser(message)
-                    : isMessageAddressedToCurrentUser(message) && !isMessageSentByCurrentUser(message)
-            );
-            if (summaryEl) summaryEl.textContent = `${userMsgs.length} pesan`;
-            if (userMsgs.length === 0) { listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">Belum ada pesan pada tab ini</div>`; return; }
-            listEl.innerHTML = userMsgs.map((m) => {
-                const isOutbox = messageDirectionFilter === 'OUTBOX';
-                const isRead = getMessageReadStateForDisplay(m, isOutbox);
-                const isExpanded = isOutbox || expandedIncomingMessageIds.has(m.id);
-                const clickHandler = isOutbox ? '' : `onclick="toggleIncomingMessage('${escapeAttr(m.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleIncomingMessage('${escapeAttr(m.id)}')}" role="button" tabindex="0" aria-expanded="${isExpanded}"`;
-                const readStatus = isOutbox ? renderOutboxRecipientStatus(m) : '';
-                const messageBody = isExpanded ? formatMessageConversation(m) : '';
-                const replyAction = isExpanded && !isOutbox
-                    ? `<div class="pt-1 flex justify-end"><button type="button" onclick="replyToMessage('${escapeAttr(m.id)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-indigo-600 hover:bg-indigo-50 cursor-pointer"><i data-lucide="reply" class="w-3.5 h-3.5"></i>Balas</button></div>`
-                    : '';
-                return `<div class="p-3.5 rounded-2xl border ${isRead ? 'bg-white border-slate-200' : 'bg-red-50 border-red-300'} space-y-1.5 transition"><div ${clickHandler} class="${isOutbox ? '' : 'cursor-pointer'} space-y-1.5"><div class="flex items-center justify-between gap-2 text-xs"><span class="font-bold text-slate-800">${escapeHtml(m.senderName || m.senderUsername || 'User')}</span><span class="text-[11px] text-slate-400 tabular-nums">${escapeHtml(formatDisplayDateTime(m.createdAt))}</span></div>${messageBody}${readStatus}</div>${replyAction}</div>`;
+            const all = getMessagesForCurrentUser();
+            const byId = new Map(all.map(m => [String(m.id), m]));
+            const rootOf = (m) => {
+                let cur=m, seen=new Set([String(m.id)]);
+                while(cur.replyTo && byId.has(String(cur.replyTo)) && !seen.has(String(cur.replyTo))) {
+                    cur=byId.get(String(cur.replyTo)); seen.add(String(cur.id));
+                }
+                return String(cur.id);
+            };
+            const groups = new Map();
+            all.forEach(m => { const id=rootOf(m); if(!groups.has(id)) groups.set(id,[]); groups.get(id).push(m); });
+            const outgoing = messageDirectionFilter === 'OUTBOX';
+            const threads = [...groups.values()].filter(g => g.some(m => outgoing ? isMessageSentByCurrentUser(m) : (isMessageAddressedToCurrentUser(m) && !isMessageSentByCurrentUser(m))));
+            const timestamp = m => new Date(m.createdAt || m.timestamp || 0).getTime() || 0;
+            threads.forEach(g=>g.sort((a,b)=>timestamp(a)-timestamp(b)));
+            threads.sort((a,b)=>timestamp(b[b.length-1])-timestamp(a[a.length-1]));
+            if(summaryEl) summaryEl.textContent = `${threads.length} percakapan`;
+            if(!threads.length) { listEl.innerHTML='<div class="py-8 text-center text-sm text-slate-400">Belum ada percakapan</div>'; return; }
+            const cleanBody = m => String(m.body || '').split(/\n\s*-{3,}\s*Pesan Awal\s*-{3,}/i)[0].trim();
+            const dateText = m => { const d=new Date(m.createdAt || m.timestamp); return isNaN(d) ? '' : d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}); };
+            const timeText = m => { const d=new Date(m.createdAt || m.timestamp); return isNaN(d) ? '' : d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}); };
+            listEl.innerHTML = threads.map(g => {
+                const incoming = g.filter(m=>isMessageAddressedToCurrentUser(m) && !isMessageSentByCurrentUser(m));
+                const latestIncoming = incoming[incoming.length-1];
+                const root=g[0], key=String(rootOf(root));
+                const title = outgoing ? 'Percakapan terkirim' : String(latestIncoming?.senderName || latestIncoming?.senderUsername || root.senderName || 'Pesan');
+                let lastDate='';
+                const bubbles = g.map(m=>{
+                    const sent=isMessageSentByCurrentUser(m), day=dateText(m);
+                    const divider=day!==lastDate ? `<div class="text-center text-[11px] text-slate-500 py-2">${escapeHtml(day)}</div>` : '';
+                    lastDate=day;
+                    const name=sent ? String(m.senderName || currentUser?.FullName || 'Saya') : String(m.senderName || m.senderUsername || 'Pengirim');
+                    return `${divider}<div class="flex ${sent?'justify-end':'justify-start'} mb-2"><div class="max-w-[90%] rounded-xl px-3 py-2 ${sent?'bg-indigo-100 border border-indigo-200':'bg-white border border-slate-200'}"><div class="flex gap-3 justify-between text-[11px] font-semibold"><span>${escapeHtml(name)}</span><span class="text-slate-500">${escapeHtml(timeText(m))}</span></div><div class="text-sm text-slate-800 whitespace-pre-wrap break-words mt-1">${escapeHtml(cleanBody(m))}</div>${outgoing && sent ? renderOutboxRecipientStatus(m) : ''}</div></div>`;
+                }).join('');
+                return `<section class="rounded-2xl border border-slate-300 p-3 mb-3 bg-slate-50"><div class="font-semibold text-sm text-slate-800 mb-2">${escapeHtml(title)}</div>${bubbles}${!outgoing && latestIncoming ? `<div class="flex justify-end pt-2"><button type="button" onclick='replyToMessage(${JSON.stringify(String(latestIncoming.id))})' class="text-indigo-600 font-semibold text-sm px-3 py-2 rounded-lg hover:bg-indigo-50">↩ Balas</button></div>`:''}</section>`;
             }).join('');
-            if (window.lucide) lucide.createIcons();
+            if(window.lucide) lucide.createIcons();
+            if(!outgoing) incomingMarkThreadsRead(threads);
         }
-        function getMessageReadStateForDisplay(message, isOutbox) {
-            if (!isOutbox) return getMessageReadStateForCurrentUser(message);
-            const recipients = getMessageRecipientUsernames(message);
-            if (recipients.length === 0) return String(message.readStatus || '').trim().toLowerCase() === 'read';
-            const states = message.recipientReadStates || {};
-            return recipients.every((recipient) => Boolean(states[recipient.toLowerCase()]?.isRead));
-        }
-        function renderInboxReadStatus(message) {
-            const isRead = getMessageReadStateForCurrentUser(message);
-            return `<div class="pt-1 text-xs font-medium ${isRead ? 'text-emerald-700' : 'text-red-700'}">${isRead ? 'Dibaca' : 'Belum dibaca'}</div>`;
-        }
-        function toggleIncomingMessage(msgId) {
-            const message = messagesList.find((item) => item.id === msgId);
-            if (expandedIncomingMessageIds.has(msgId)) {
-                expandedIncomingMessageIds.delete(msgId);
-                renderUserMessagesList();
-                return;
-            }
-            expandedIncomingMessageIds.add(msgId);
-            renderUserMessagesList();
-            if (message && !getMessageReadStateForCurrentUser(message)) markMessageAsRead(msgId);
-        }
-        function renderOutboxRecipientStatus(message) {
-            const recipients = getMessageRecipientUsernames(message);
-            if (!recipients.length) return `<div class="pt-1 text-xs text-slate-500">Status: ${escapeHtml(message.readStatus || 'Unread')}</div>`;
-            const states = message.recipientReadStates || {};
-            const readCount = recipients.filter((recipient) => Boolean(states[recipient.toLowerCase()]?.isRead)).length;
-            const recipientDetails = recipients.map((recipient) => {
-                const state = states[recipient.toLowerCase()] || {};
-                const isRead = Boolean(state.isRead);
-                const detail = isRead && state.readAt ? formatDisplayDateTime(state.readAt) : (isRead ? 'dibaca' : 'belum dibaca');
-                return `<span class="${isRead ? 'text-emerald-700' : 'text-red-700'}">${escapeHtml(recipient)} · ${escapeHtml(detail)}</span>`;
-            }).join('');
-            return `<div class="pt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]"><span class="font-semibold text-slate-500">${readCount}/${recipients.length} dibaca</span>${recipientDetails}</div>`;
+        function incomingMarkThreadsRead(threads) {
+            // Status baca hanya diperbarui saat pengguna membuka kotak masuk.
+            if(document.getElementById('message-inbox-panel')?.classList.contains('hidden')) return;
+            threads.forEach(g=>g.forEach(m=>{
+                if(isMessageAddressedToCurrentUser(m) && !isMessageSentByCurrentUser(m) && !getMessageReadStateForCurrentUser(m)) {
+                    markMessageAsRead(m.id);
+                }
+            }));
         }
         function replyToMessage(msgId) {
             const message = messagesList.find((item) => String(item.id) === String(msgId));
@@ -6213,5 +6206,25 @@
         window.addEventListener('DOMContentLoaded', initializeThemeMode);
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
+<script>
+(function(){
+  const oldSwitch=window.switchMessageModalTab;
+  window.switchMessageModalTab=function(tab){
+    const direction=tab==='outbox'?'OUTBOX':'INBOX';
+    oldSwitch(tab==='compose'?'compose':'inbox');
+    if(tab!=='compose') {
+      // messageDirectionFilter is a global lexical binding in the original script.
+      setMessageDirectionFilter(direction);
+    }
+    const ids=['msg-tab-inbox','msg-tab-outbox-main','msg-tab-compose'];
+    const selected=tab==='outbox'?1:tab==='compose'?2:0;
+    ids.forEach((id,i)=>{const el=document.getElementById(id);if(el)el.className='px-1 py-3 text-sm border-b-2 cursor-pointer '+(i===selected?'font-semibold text-indigo-600 border-indigo-600':'font-medium text-slate-500 border-transparent');});
+  };
+  document.addEventListener('DOMContentLoaded',()=>{
+    const sub=document.getElementById('msg-dir-inbox');
+    if(sub) {const row=sub.parentElement; if(row) row.style.display='none';}
+  });
+})();
+</script>
 </body>
 </html>
