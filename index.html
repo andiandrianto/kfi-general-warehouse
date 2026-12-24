@@ -5790,32 +5790,21 @@
             parseQuoted(raw, message.createdAt || '', message.senderName || message.senderUsername || '', 0);
             return segments.map((part, index) => `<div class="flex flex-col sm:flex-row sm:justify-between gap-1 py-1.5 ${index ? 'border-t border-slate-200' : ''}"><div class="min-w-0 text-xs text-slate-700 whitespace-pre-wrap break-words">${index ? '<span class="font-semibold text-indigo-600">Dibalas:</span> ' : ''}${escapeHtml(part.text)}</div><span class="text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(formatDisplayDateTime(part.time))}</span></div>`).join('');
         }
-        function messageConversationName(m) {
-            if (isMessageSentByCurrentUser(m)) {
-                const recipients = getMessageRecipientUsernames(m);
-                return String(recipients[0] || m.target || 'Penerima').trim();
-            }
-            return String(m.senderName || m.senderUsername || 'Pengirim').trim();
-        }
-        function messageConversationKey(m) {
-            // Username diprioritaskan agar nama tampilan yang sama tidak terpecah.
-            const identity = isMessageSentByCurrentUser(m)
-                ? (getMessageRecipientUsernames(m)[0] || m.target || 'Penerima')
-                : (m.senderUsername || m.senderName || 'Pengirim');
-            return String(identity).trim().toLocaleLowerCase('id-ID');
-        }
         function renderUserMessagesList() {
             const listEl = document.getElementById('user-messages-list');
             const summaryEl = document.getElementById('msg-read-summary-text');
             if (!listEl) return;
             const all = getMessagesForCurrentUser();
-            // Gabungkan seluruh pesan berdasarkan identitas lawan bicara, bukan ID pesan awal.
+            const byId = new Map(all.map(m => [String(m.id), m]));
+            const rootOf = (m) => {
+                let cur=m, seen=new Set([String(m.id)]);
+                while(cur.replyTo && byId.has(String(cur.replyTo)) && !seen.has(String(cur.replyTo))) {
+                    cur=byId.get(String(cur.replyTo)); seen.add(String(cur.id));
+                }
+                return String(cur.id);
+            };
             const groups = new Map();
-            all.forEach(m => {
-                const key = messageConversationKey(m);
-                if (!groups.has(key)) groups.set(key, []);
-                groups.get(key).push(m);
-            });
+            all.forEach(m => { const id=rootOf(m); if(!groups.has(id)) groups.set(id,[]); groups.get(id).push(m); });
             const outgoing = messageDirectionFilter === 'OUTBOX';
             const threads = [...groups.values()].filter(g => g.some(m => outgoing ? isMessageSentByCurrentUser(m) : (isMessageAddressedToCurrentUser(m) && !isMessageSentByCurrentUser(m))));
             const timestamp = m => new Date(m.createdAt || m.timestamp || 0).getTime() || 0;
@@ -5829,30 +5818,31 @@
             listEl.innerHTML = threads.map(g => {
                 const incoming = g.filter(m=>isMessageAddressedToCurrentUser(m) && !isMessageSentByCurrentUser(m));
                 const latestIncoming = incoming[incoming.length-1];
-                const root=g[0], key=messageConversationKey(root);
-                const isExpanded = expandedIncomingMessageIds.has(key);
+                const root=g[0], key=String(rootOf(root));
+                const isExpanded = outgoing || expandedIncomingMessageIds.has(key);
                 const hasUnread = !outgoing && incoming.some(m => !getMessageReadStateForCurrentUser(m));
-                const title = messageConversationName(latestIncoming || root);
+                const title = outgoing ? 'Percakapan terkirim' : String(latestIncoming?.senderName || latestIncoming?.senderUsername || root.senderName || 'Pesan');
                 let lastDate='';
                 const bubbles = g.map(m=>{
                     const sent=isMessageSentByCurrentUser(m), day=dateText(m);
                     const divider=day!==lastDate ? `<div class="text-center text-[11px] text-slate-500 py-2">${escapeHtml(day)}</div>` : '';
                     lastDate=day;
-                                        return `${divider}<div class="flex ${sent?'justify-end':'justify-start'} mb-2"><div class="max-w-[90%] rounded-xl px-3 py-2 ${sent?'bg-emerald-100 border border-emerald-200':'bg-white border border-slate-200'}"><div class="text-sm text-slate-800 whitespace-pre-wrap break-words">${escapeHtml(cleanBody(m))}</div><div class="text-[10px] text-right mt-1 ${sent?'text-emerald-700':'text-slate-500'}">${escapeHtml(timeText(m))}</div>${outgoing && sent ? renderOutboxRecipientStatus(m) : ''}</div></div>`;
+                    const name=sent ? String(m.senderName || currentUser?.FullName || 'Saya') : String(m.senderName || m.senderUsername || 'Pengirim');
+                    return `${divider}<div class="flex ${sent?'justify-end':'justify-start'} mb-2"><div class="max-w-[90%] rounded-xl px-3 py-2 ${sent?'bg-indigo-100 border border-indigo-200':'bg-white border border-slate-200'}"><div class="flex gap-3 justify-between text-[11px] font-semibold"><span>${escapeHtml(name)}</span><span class="text-slate-500">${escapeHtml(timeText(m))}</span></div><div class="text-sm text-slate-800 whitespace-pre-wrap break-words mt-1">${escapeHtml(cleanBody(m))}</div>${outgoing && sent ? renderOutboxRecipientStatus(m) : ''}</div></div>`;
                 }).join('');
-                return `<section class="rounded-2xl border ${hasUnread ? 'border-rose-300' : 'border-slate-300'} p-3 mb-3 bg-slate-50"><button type="button" onclick='toggleMessageThread(${JSON.stringify(key)})' class="w-full flex items-center justify-between text-left rounded-lg px-3 py-3 ${hasUnread ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-800'}"><span class="font-semibold text-sm">${escapeHtml(title)}</span><span class="text-xs">${isExpanded ? 'Tutup ▲' : 'Buka ▼'}</span></button>${isExpanded ? `<div class="pt-3">${bubbles}${!outgoing && latestIncoming ? `<div class="flex justify-end pt-2"><button type="button" onclick='replyToMessage(${JSON.stringify(String(latestIncoming.id))})' class="text-indigo-600 font-semibold text-sm px-3 py-2 rounded-lg hover:bg-indigo-50">↩ Balas</button></div>`:''}</div>` : ''}</section>`;
+                return `<section class="rounded-2xl border ${isExpanded ? 'border-indigo-400 ring-1 ring-indigo-200 bg-indigo-50/60' : (hasUnread ? 'border-rose-300' : 'border-slate-300') + ' bg-slate-50'} p-3 mb-3"><button type="button" onclick='toggleMessageThread(${JSON.stringify(key)})' aria-expanded="${isExpanded}" class="w-full flex items-center justify-between text-left rounded-lg px-3 py-3 ${isExpanded ? 'bg-indigo-600 text-white shadow-sm' : hasUnread ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-800'}"><span class="font-semibold text-sm">${escapeHtml(title)}</span><span class="text-xs">${isExpanded ? 'Tutup ▲' : 'Buka ▼'}</span></button>${isExpanded ? `<div class="pt-3">${bubbles}${!outgoing && latestIncoming ? `<div class="flex justify-end pt-2"><button type="button" onclick='replyToMessage(${JSON.stringify(String(latestIncoming.id))})' class="text-indigo-600 font-semibold text-sm px-3 py-2 rounded-lg hover:bg-indigo-50">↩ Balas</button></div>`:''}</div>` : ''}</section>`;
             }).join('');
             if(window.lucide) lucide.createIcons();
 
         }
         function toggleMessageThread(threadId) {
-            const id = String(threadId);
-            if (expandedIncomingMessageIds.has(id)) expandedIncomingMessageIds.delete(id);
+            const id=String(threadId);
+            if(expandedIncomingMessageIds.has(id)) expandedIncomingMessageIds.delete(id);
             else {
                 expandedIncomingMessageIds.add(id);
-                getMessagesForCurrentUser().filter(m => messageConversationKey(m) === id &&
-                    isMessageAddressedToCurrentUser(m) && !isMessageSentByCurrentUser(m) &&
-                    !getMessageReadStateForCurrentUser(m)).forEach(m => markMessageAsRead(m.id));
+                const all=getMessagesForCurrentUser(), byId=new Map(all.map(m=>[String(m.id),m]));
+                const rootOf=m=>{let cur=m,seen=new Set([String(m.id)]);while(cur.replyTo && byId.has(String(cur.replyTo)) && !seen.has(String(cur.replyTo))){cur=byId.get(String(cur.replyTo));seen.add(String(cur.id));}return String(cur.id);};
+                all.filter(m=>rootOf(m)===id && isMessageAddressedToCurrentUser(m) && !isMessageSentByCurrentUser(m) && !getMessageReadStateForCurrentUser(m)).forEach(m=>markMessageAsRead(m.id));
             }
             renderUserMessagesList();
         }
