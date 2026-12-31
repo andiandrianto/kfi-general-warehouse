@@ -5950,9 +5950,14 @@
         }
         function toggleChatThread(key) {
             const opening = !openChatKeys.has(key);
-            if (opening) openChatKeys.add(key); else openChatKeys.delete(key);
+            openChatKeys.clear();
+            if (opening) openChatKeys.add(key);
             renderUserMessagesList();
-            if (opening) markOpenChatsRead();
+            if (opening) {
+                markOpenChatsRead();
+                // Geser daftar agar header yang dibuka tetap terlihat
+                [...document.querySelectorAll('#user-messages-list [data-key]')].find((el) => el.dataset.key === key)?.scrollIntoView({ block: 'nearest' });
+            }
         }
         async function sendChatReply(key) {
             const thread = buildChatThreads().find((t) => t.key === key);
