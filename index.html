@@ -1342,7 +1342,7 @@
                             class="px-1 py-3 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 transition cursor-pointer">✏️ Tulis</button>
                         <button type="button" id="msg-tab-inbox" onclick="switchMessageModalTab('inbox')"
                             class="px-1 py-3 text-sm font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent inline-flex items-center gap-1.5 transition cursor-pointer">
-                            <span>💬 Percakapan</span>
+                            <span>💬 Chat</span>
                             <span id="tab-inbox-unread-count" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">0</span>
                         </button>
                     </div>
@@ -5014,6 +5014,7 @@
             if (composeForm) composeForm.classList.toggle('hidden', isInbox);
             if (inboxPanel) inboxPanel.classList.toggle('hidden', !isInbox);
             if (isInbox) {
+                openChatKeys.clear(); // selalu mulai dengan semua percakapan tertutup
                 renderUserMessagesList();
                 syncMessagesFromSpreadsheet(false);
             }
@@ -5877,6 +5878,12 @@
                     if (!thread.messages.some((item) => item.message.id === message.id)) thread.messages.push({ message, sent });
                 });
             });
+            const system = threads.get('admin_gwh');
+            const admin = system && [...threads.values()].find((t) => t !== system && t.name.toLowerCase() === system.name.toLowerCase());
+            if (admin) {
+                admin.messages.push(...system.messages);
+                threads.delete('admin_gwh');
+            }
             const list = [...threads.values()];
             list.forEach((t) => t.messages.sort((a, b) => chatTime(a.message) - chatTime(b.message)));
             return list.sort((a, b) => chatTime(b.messages[b.messages.length - 1].message) - chatTime(a.messages[a.messages.length - 1].message));
