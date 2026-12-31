@@ -6395,6 +6395,22 @@
             applyThemeMode(nextMode);
             try { localStorage.setItem('general-warehouse-theme', nextMode); } catch (e) { console.warn('Preferensi tema tidak dapat disimpan:', e); }
         }
+        // Cek pesan masuk secara berkala selama pengguna login, walau jendela Pesan tertutup
+        const INCOMING_MESSAGE_POLL_MS = 10 * 1000;
+        let incomingCheckRunning = false;
+        async function checkIncomingMessages() {
+            if (!currentUser || incomingCheckRunning) return;
+            incomingCheckRunning = true;
+            try {
+                if (await syncMessagesFromSpreadsheet(false) && currentUser) updateMessageNotificationsUI(true);
+            } finally {
+                incomingCheckRunning = false;
+            }
+        }
+        setInterval(checkIncomingMessages, INCOMING_MESSAGE_POLL_MS);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') checkIncomingMessages();
+        });
         window.addEventListener('DOMContentLoaded', initializeThemeMode);
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
