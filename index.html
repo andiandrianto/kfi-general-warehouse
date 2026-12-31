@@ -466,13 +466,14 @@
         }
     
     /* Efek kedalaman tanpa rotasi/scale pada layer teks agar font tetap tajam. */
+    html #user-messages-list .chat-badge { background: #dc2626 !important; color: #ffffff !important; }
     /* Header percakapan yang tertutup */
     html #user-messages-list section:not(.chat-open) > button { background: #e0e7ff !important; }
-    html #user-messages-list section:not(.chat-open) > button span:not(.bg-emerald-600) { color: #1e1b4b !important; }
+    html #user-messages-list section:not(.chat-open) > button span:not(.chat-badge) { color: #1e1b4b !important; }
     /* Percakapan yang sedang dibuka */
     html #user-messages-list section.chat-open { border: 2px solid #4f46e5 !important; }
     html #user-messages-list section.chat-open > button { background: #4f46e5 !important; }
-    html #user-messages-list section.chat-open > button span:not(.bg-emerald-600) { color: #ffffff !important; }
+    html #user-messages-list section.chat-open > button span:not(.chat-badge) { color: #ffffff !important; }
     html #user-messages-list section.chat-open > div { background: #c7d2fe !important; }
     html #user-messages-list section.chat-open .chat-in { background: #ffffff !important; }
     html #user-messages-list section.chat-open .chat-out { background: #dcf8c6 !important; border-color: #a7d98b !important; }
@@ -5952,9 +5953,9 @@
                 const unread = thread.messages.filter((m) => !m.sent && !getMessageReadStateForCurrentUser(m.message)).length;
                 const day = chatDay(last.message);
                 const key = escapeAttr(thread.key);
-                const header = `<button type="button" data-key="${key}" onclick="toggleChatThread(this.dataset.key)" aria-expanded="${open}" class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer"><span class="min-w-0"><span class="block text-sm font-bold text-slate-900 truncate">${escapeHtml(thread.name)}</span></span><span class="shrink-0 flex flex-col items-end gap-1 text-[11px] text-slate-500"><span>${escapeHtml(day === 'Hari ini' ? chatClock(last.message) : day)}</span><span class="flex items-center gap-2">${unread ? `<span class="px-1.5 rounded-full bg-emerald-600 text-white font-bold">${unread}</span>` : ''}<span>${open ? '▲' : '▼'}</span></span></span></button>`;
+                const header = `<button type="button" data-key="${key}" onclick="toggleChatThread(this.dataset.key)" aria-expanded="${open}" class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer"><span class="min-w-0"><span class="block text-sm font-bold text-slate-900 truncate">${escapeHtml(thread.name)}</span></span><span class="shrink-0 flex flex-col items-end gap-1 text-[11px] text-slate-500"><span>${escapeHtml(day === 'Hari ini' ? chatClock(last.message) : day)}</span><span class="flex items-center gap-2">${unread ? `<span class="px-1.5 rounded-full chat-badge font-bold">${unread}</span>` : ''}<span>${open ? '▲' : '▼'}</span></span></span></button>`;
                 const body = open ? `<div data-chat-scroll="${key}" class="max-h-80 overflow-y-auto px-3 py-2 bg-slate-100 border-t border-slate-200">${renderChatBubbles(thread)}</div><div class="flex items-end gap-2 p-2 border-t border-slate-200"><textarea rows="1" data-chat-input="${key}" oninput="chatDrafts.set(this.dataset.chatInput, this.value)" placeholder="Ketik pesan" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl resize-none">${escapeHtml(chatDrafts.get(thread.key) || '')}</textarea><button type="button" data-key="${key}" onclick="sendChatReply(this.dataset.key)" ${sendingChats.has(thread.key) ? 'disabled' : ''} class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-xl cursor-pointer disabled:opacity-50">Kirim</button></div>` : '';
-                return `<section class="${open ? 'chat-open ' : ''}rounded-2xl border ${unread ? 'border-emerald-400' : 'border-slate-300'} bg-slate-50 overflow-hidden">${header}${body}</section>`;
+                return `<section class="${open ? 'chat-open ' : ''}rounded-2xl border ${unread ? 'border-rose-500' : 'border-slate-300'} bg-slate-50 overflow-hidden">${header}${body}</section>`;
             }).join('');
             listEl.querySelectorAll('[data-chat-scroll]').forEach((el) => {
                 el.scrollTop = scrolls.has(el.dataset.chatScroll) ? scrolls.get(el.dataset.chatScroll) : el.scrollHeight;
