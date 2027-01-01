@@ -1961,21 +1961,21 @@
                                 class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         </div>
                         <div>
-                            <label for="cart-machine-input" class="block text-xs font-semibold text-slate-700 mb-1">Nama/No Mesin</label>
+                            <label for="cart-machine-input" class="block text-xs font-semibold text-slate-700 mb-1">Nama/No Mesin (Khusus ME)</label>
                             <input type="text" id="cart-machine-input" autocomplete="off" placeholder="Contoh: Mesin Mixing 01 / MC-04..."
                                 class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         </div>
                         <div>
-                            <span class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Pemakaian</span>
+                            <span class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Pemakaian (Khusus ME)</span>
                             <div class="grid grid-cols-3 gap-2">
                                 <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50/70 hover:bg-indigo-50/60 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700 text-xs font-semibold text-slate-700 cursor-pointer transition select-none">
-                                    <input type="radio" name="cart-usage-type" value="Preventive" checked class="w-3.5 h-3.5 text-indigo-600 border-slate-300 focus:ring-indigo-500"><span>Preventive</span>
+                                    <input type="radio" name="cart-usage-type" value="Preventive" onclick="toggleUsageType(this)" class="w-3.5 h-3.5 text-indigo-600 border-slate-300 focus:ring-indigo-500"><span>Preventive</span>
                                 </label>
                                 <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50/70 hover:bg-indigo-50/60 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700 text-xs font-semibold text-slate-700 cursor-pointer transition select-none">
-                                    <input type="radio" name="cart-usage-type" value="Corrective" class="w-3.5 h-3.5 text-indigo-600 border-slate-300 focus:ring-indigo-500"><span>Corrective</span>
+                                    <input type="radio" name="cart-usage-type" value="Corrective" onclick="toggleUsageType(this)" class="w-3.5 h-3.5 text-indigo-600 border-slate-300 focus:ring-indigo-500"><span>Corrective</span>
                                 </label>
                                 <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50/70 hover:bg-indigo-50/60 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700 text-xs font-semibold text-slate-700 cursor-pointer transition select-none">
-                                    <input type="radio" name="cart-usage-type" value="Improvement" class="w-3.5 h-3.5 text-indigo-600 border-slate-300 focus:ring-indigo-500"><span>Improvement</span>
+                                    <input type="radio" name="cart-usage-type" value="Improvement" onclick="toggleUsageType(this)" class="w-3.5 h-3.5 text-indigo-600 border-slate-300 focus:ring-indigo-500"><span>Improvement</span>
                                 </label>
                             </div>
                         </div>
@@ -2628,8 +2628,10 @@
         // Varian yang sah: otomatis bila hanya satu, wajib dipilih bila lebih dari satu
         function getCartItemVariant(item) {
             const options = getCartItemVariants(item);
-            if (options.length === 1) return options[0];
-            return options.includes(item.variant) ? item.variant : '';
+            const product = products.find((p) => p.id === item.productId);
+            const inStock = (v) => { const qty = getVariantStock(product, v); return qty === null || qty > 0; };
+            if (options.length === 1) return inStock(options[0]) ? options[0] : '';
+            return options.includes(item.variant) && inStock(item.variant) ? item.variant : '';
         }
         function updateCartItemVariant(index, value) {
             if (!cartItems[index]) return;
@@ -2642,6 +2644,20 @@
             if (!item) return;
             cartItems.splice(index + 1, 0, { ...item, variant: '', qty: 1 });
             updateCartBadge(); renderCartItems();
+        }
+        // Jenis pemakaian opsional: klik lagi pada pilihan yang aktif untuk membatalkan
+        function resetUsageType(except = null) {
+            document.querySelectorAll('input[name="cart-usage-type"]').forEach((radio) => {
+                if (radio === except) return;
+                radio.checked = false;
+                radio.dataset.selected = '';
+            });
+        }
+        function toggleUsageType(radio) {
+            const wasSelected = radio.dataset.selected === '1';
+            resetUsageType(radio);
+            radio.checked = !wasSelected;
+            radio.dataset.selected = wasSelected ? '' : '1';
         }
         function mapSheetRowToProduct(rawObj, index) {
             const normalized = {};
@@ -2689,14 +2705,14 @@
             return {
                 id: id || `REQ-${343 + index}`,
                 date: String(normalized.tanggal ?? normalized.date ?? '').trim(),
-                division: String(normalized.divisicabang ?? normalized.divisi ?? normalized.division ?? 'General Warehouse').trim() || 'General Warehouse',
+                division: String(normalized.divisicabang ?? normalized.divisi ?? normalized.division ?? '').trim(),
                 picName: String(normalized.pic ?? normalized.picname ?? '').trim(),
                 createdBy: String(normalized.usernamepembuat ?? normalized.requesterusername ?? normalized.dibuatoleh ?? normalized.createdby ?? normalized.username ?? normalized.user ?? '').trim(),
                 productId: String(normalized.productid ?? '').trim() || null,
                 productName: productName || 'Barang', qty, approvedQty,
                 variant: String(normalized.variant ?? normalized.varian ?? '').trim(),
                 notes: String(normalized.keterangan ?? normalized.notes ?? '').trim(),
-                usageType: String(normalized.jenispemakaian ?? normalized.usagetype ?? 'Preventive').trim() || 'Preventive',
+                usageType: String(normalized.jenispemakaian ?? normalized.usagetype ?? '').trim(),
                 machineName: String(normalized.namanomesin ?? normalized.machinename ?? normalized.machine ?? '').trim(),
                 status
             };
@@ -4170,7 +4186,7 @@
             const divListEl = document.getElementById('division-requests-list');
             if (divListEl) {
                 const divMap = new Map();
-                visibleRequests.forEach((r) => { const divName = (r.division || 'General Warehouse').trim(); divMap.set(divName, (divMap.get(divName) || 0) + 1); });
+                visibleRequests.forEach((r) => { const divName = (r.division || '').trim() || 'Tanpa Divisi'; divMap.set(divName, (divMap.get(divName) || 0) + 1); });
                 const sortedDivs = [...divMap.entries()].sort((a, b) => b[1] - a[1]);
                 if (sortedDivs.length === 0) divListEl.innerHTML = `<p class="py-6 text-center text-xs text-slate-400">Belum ada permintaan divisi</p>`;
                 else divListEl.innerHTML = sortedDivs.map(([divName, count]) => `<div class="py-2.5 flex items-center justify-between text-xs gap-2"><span class="font-semibold text-slate-800 truncate">${escapeHtml(divName)}</span><span class="px-2.5 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 shrink-0">${count} req</span></div>`).join('');
@@ -4302,7 +4318,7 @@
                 request.variant || '',
                 request.machineName || '',
                 request.picName || request.createdBy || '',
-                request.usageType || 'Preventive',
+                request.usageType || '',
                 Number(request.qty) || 1,
                 request.status === 'Approved'
                     ? (request.approvedQty !== undefined ? Number(request.approvedQty) : (Number(request.qty) || 1))
@@ -4667,9 +4683,9 @@
             const usageTypeRadio = document.querySelector('input[name="cart-usage-type"]:checked');
             const notesInput = document.getElementById('cart-usage-notes-input');
             const picName = (picNameInput ? picNameInput.value : '').trim();
-            const division = (divisionInput ? divisionInput.value : '').trim() || 'General Warehouse';
+            const division = (divisionInput ? divisionInput.value : '').trim();
             const machineName = (machineInput ? machineInput.value : '').trim();
-            const usageType = (usageTypeRadio ? usageTypeRadio.value : '').trim() || 'Preventive';
+            const usageType = (usageTypeRadio ? usageTypeRadio.value : '').trim();
             const usageNotes = (notesInput ? notesInput.value : '').trim();
             if (!picName) {
                 const notifEl = document.getElementById('cart-modal-notification');
@@ -4683,7 +4699,7 @@
                 return;
             }
             if (picNameInput) picNameInput.classList.remove('ring-2', 'ring-rose-500', 'border-rose-400');
-            const missingVariant = cartItems.filter((item) => getCartItemVariants(item).length > 1 && !getCartItemVariant(item));
+            const missingVariant = cartItems.filter((item) => getCartItemVariants(item).length > 0 && !getCartItemVariant(item));
             if (missingVariant.length) {
                 const names = [...new Set(missingVariant.map((item) => item.name))].join(', ');
                 const variantNotif = document.getElementById('cart-modal-notification');
@@ -4710,8 +4726,7 @@
             cartItems = [];
             if (picNameInput) picNameInput.value = '';
             if (machineInput) machineInput.value = '';
-            const defaultUsageRadio = document.querySelector('input[name="cart-usage-type"][value="Preventive"]');
-            if (defaultUsageRadio) defaultUsageRadio.checked = true;
+            resetUsageType();
             if (notesInput) notesInput.value = '';
             saveRequests(); updateCartBadge(); closeCartDrawer(); refreshAllUI();
             const synced = await pushRequestsToSpreadsheet(createdRequests);
@@ -4734,7 +4749,7 @@
         async function handleNonCodeRequestSubmit(event) {
             event.preventDefault();
             const itemName = document.getElementById('noncode-name').value.trim();
-            const division = document.getElementById('noncode-division').value.trim() || 'General Warehouse';
+            const division = document.getElementById('noncode-division').value.trim();
             const qty = Math.max(1, parseInt(document.getElementById('noncode-qty').value, 10) || 1);
             const notes = document.getElementById('noncode-notes').value.trim() || 'Barang Non-Code';
             if (!itemName) { showToast('Nama barang non-kode wajib diisi', 'error'); return; }
@@ -4752,7 +4767,7 @@
         function closeNewRequestModal() { const modal = document.getElementById('new-request-modal'); if (modal) modal.classList.add('hidden'); }
         async function handleCreateRequest(event) {
             event.preventDefault();
-            const division = document.getElementById('req-division').value.trim() || 'General Warehouse';
+            const division = document.getElementById('req-division').value.trim();
             const prodId = document.getElementById('req-product-id').value;
             const qty = Math.max(1, parseInt(document.getElementById('req-qty').value, 10) || 1);
             const prod = products.find((p) => p.id === prodId);
@@ -4802,7 +4817,7 @@
                 const approvedVal = r.approvedQty !== undefined ? r.approvedQty : r.qty;
                 const machineName = String(r.machineName || '-').trim() || '-';
                 const picName = String(r.picName || r.createdBy || '-').trim() || '-';
-                const usageType = String(r.usageType || 'Preventive').trim() || 'Preventive';
+                const usageType = String(r.usageType || '').trim();
                 const usageBadge = usageType.toLowerCase() === 'corrective'
                     ? 'bg-rose-50 text-rose-700 border-rose-200'
                     : usageType.toLowerCase() === 'improvement'
@@ -4810,7 +4825,7 @@
                         : 'bg-indigo-50 text-indigo-700 border-indigo-200';
                 return `<tr class="even:bg-slate-50/60 hover:bg-indigo-50 transition">
                     <td class="py-3.5 px-4"><div class="font-bold text-slate-800">${escapeHtml(r.id)}</div><div class="text-xs text-slate-400">${escapeHtml(formatDisplayDateTime(r.date))}</div></td>
-                    <td class="py-3.5 px-4 font-semibold text-slate-700">${escapeHtml(r.division)}</td>
+                    <td class="py-3.5 px-4 font-semibold text-slate-700">${escapeHtml(r.division || '-')}</td>
                     <td class="py-3.5 px-4">${(() => {
                         const matchedProd = r.productId ? products.find((p) => p.id === r.productId) : products.find((p) => String(p.name || '').trim().toLowerCase() === String(r.productName || '').trim().toLowerCase());
                         const thumbSrc = resolveProductImageUrl(matchedProd?.image, matchedProd?.sku || 'REQ');
@@ -4829,7 +4844,7 @@
                     <td class="py-3.5 px-4"><span class="font-semibold text-slate-700">${escapeHtml(r.variant || '-')}</span></td>
                     <td class="py-3.5 px-4"><span class="font-semibold text-slate-700">${escapeHtml(machineName)}</span></td>
                     <td class="py-3.5 px-4"><span class="font-semibold text-slate-700">${escapeHtml(picName)}</span></td>
-                    <td class="py-3.5 px-4"><span class="inline-flex px-2.5 py-1 rounded-lg border text-xs font-bold ${usageBadge}">${escapeHtml(usageType)}</span></td>
+                    <td class="py-3.5 px-4">${usageType ? `<span class="inline-flex px-2.5 py-1 rounded-lg border text-xs font-bold ${usageBadge}">${escapeHtml(usageType)}</span>` : '<span class="text-slate-400">-</span>'}</td>
                     <td class="py-3.5 px-4 text-center font-bold text-slate-700 tabular-nums">${Number(r.qty) || 1}</td>
                     <td class="py-3.5 px-4 text-center">${(isPending && canApproveOrReject) ? `<input type="number" id="approve-qty-${escapeAttr(r.id)}" min="0" value="${Number(approvedVal)}" onfocus="this.select()" onclick="this.select()" onchange="updateRequestApprovedQty('${escapeAttr(r.id)}', this.value)" class="w-20 px-2 py-1 text-center text-sm font-bold border border-indigo-200 bg-indigo-50/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">` : `<span class="font-extrabold text-slate-800 tabular-nums">${Number(approvedVal)}</span>`}</td>
                     <td class="py-3.5 px-4 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusBadge}">${escapeHtml(r.status)}</span></td>
@@ -5177,8 +5192,9 @@
                     : (needsChoice ? '<option value="">— Pilih varian —</option>' : '')
                         + options.map((v) => {
                             const qty = getVariantStock(products.find((p) => p.id === item.productId), v);
-                            const label = qty === null ? v : `${v} (${qty === 0 ? 'stok habis' : `stok ${qty}`})`;
-                            return `<option value="${escapeAttr(v)}" ${v === chosen ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                            const label = qty === null ? v : `${v} : ${qty}`;
+                            const empty = qty !== null && qty <= 0;
+                            return `<option value="${escapeAttr(v)}" ${v === chosen ? 'selected' : ''} ${empty ? 'disabled' : ''}>${escapeHtml(label)}</option>`;
                         }).join('');
                 const variantHtml = `<div class="mt-1.5 flex items-center gap-2"><span class="text-[11px] font-semibold text-slate-500">Variant${needsChoice ? ' <span class="text-rose-500">*</span>' : ''}</span><select ${needsChoice ? '' : 'disabled'} onchange="updateCartItemVariant(${idx}, this.value)" class="flex-1 min-w-0 px-2 py-1 text-xs font-semibold border rounded-lg disabled:opacity-50 disabled:cursor-not-allowed ${needsChoice && !chosen ? 'border-rose-400' : 'border-slate-300'}">${optionsHtml}</select>${needsChoice ? `<button type="button" onclick="addCartVariantLine(${idx})" class="text-[11px] font-bold text-indigo-600 whitespace-nowrap cursor-pointer">+ Varian lain</button>` : ''}</div>`;
                 const matchedProd = item.productId ? products.find((p) => p.id === item.productId) : null;
