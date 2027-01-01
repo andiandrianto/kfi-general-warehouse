@@ -4355,7 +4355,8 @@
                 return false;
             } catch (err) { console.warn('Gagal menyinkronkan sheet Permintaan:', err); if (notify) showToast('Gagal memuat sheet "Permintaan" (pastikan Code.gs terbaru sudah di-deploy ulang)', 'error'); return false; }
         }
-        async function pushRequestsToSpreadsheet(newRequestItems) {
+        async function pushRequestsToSpreadsheet(newRequestItems) { return trackRequestWrite(() => sendRequestsToSpreadsheet(newRequestItems)); }
+        async function sendRequestsToSpreadsheet(newRequestItems) {
             const webAppUrl = getSharedWebAppUrl();
             if (!webAppUrl || !Array.isArray(newRequestItems) || newRequestItems.length === 0) return false;
             try {
@@ -4369,7 +4370,8 @@
             } catch (err) { console.warn('Gagal mengirim permintaan ke Google Sheet:', err); showToast('Permintaan tersimpan lokal, namun gagal sinkron ke server', 'error'); return false; }
         }
         let statusRejectReason = '';
-        async function pushRequestStatusToSpreadsheet(targetReq, productSku = '') {
+        async function pushRequestStatusToSpreadsheet(targetReq, productSku = '') { return trackRequestWrite(() => sendRequestStatusToSpreadsheet(targetReq, productSku)); }
+        async function sendRequestStatusToSpreadsheet(targetReq, productSku = '') {
             const webAppUrl = getSharedWebAppUrl();
             if (!webAppUrl || !targetReq) return false;
             try {
@@ -6556,6 +6558,74 @@
         setInterval(checkIncomingMessages, INCOMING_MESSAGE_POLL_MS);
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') checkIncomingMessages();
+        });
+        // Cek permintaan baru secara berkala untuk admin, tanpa perlu menekan Sync
+        const INCOMING_REQUEST_POLL_MS = 20 * 1000;
+        let activeRequestWrites = 0;
+        let requestWriteVersion = 0;
+        let requestCheckRunning = false;
+        let knownRequestKeys = null;
+        let requestTableOutdated = false;
+        async function trackRequestWrite(write) {
+            activeRequestWrites++;
+            requestWriteVersion++;
+            try { return await write(); } finally { activeRequestWrites--; }
+        }
+        function getRequestKey(r) { return `${r.id}|${r.productId}|${r.variant || ''}|${r.date}`; }
+        async function checkIncomingRequests() {
+            if (!currentUser || !isCurrentUserAdmin()) { knownRequestKeys = null; return; }
+            const webAppUrl = getSharedWebAppUrl();
+            if (!webAppUrl || requestCheckRunning || activeRequestWrites) return;
+            requestCheckRunning = true;
+            const versionAtStart = requestWriteVersion;
+            try {
+                const sep = webAppUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${webAppUrl}${sep}action=getRequests&sheet=${encodeURIComponent(REQUESTS_SHEET_NAME)}&_=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const payload = await res.json();
+                const rows = Array.isArray(payload) ? payload : (payload.data || payload.rows || []);
+                const mapped = rows.map((row, idx) => mapSheetRowToRequest(row, idx)).filter(Boolean).reverse();
+                if (!mapped.length || !currentUser || versionAtStart !== requestWriteVersion) return;
+
+                if (!knownRequestKeys) knownRequestKeys = new Set(requests.map(getRequestKey));
+                const arrived = mapped.filter((r) => r.status === 'Pending' && !knownRequestKeys.has(getRequestKey(r)));
+                mapped.forEach((r) => knownRequestKeys.add(getRequestKey(r)));
+
+                // Pertahankan Qty Approve yang sedang diubah admin tetapi belum disetujui
+                const current = new Map(requests.map((r) => [getRequestKey(r), r]));
+                mapped.forEach((r) => {
+                    const old = current.get(getRequestKey(r));
+                    if (old && old.status === 'Pending' && r.status === 'Pending') r.approvedQty = old.approvedQty;
+                });
+                const signature = (list) => list.map((r) => `${getRequestKey(r)}|${r.status}|${r.approvedQty}`).join('\n');
+                if (signature(mapped) !== signature(requests)) {
+                    requests = mapped;
+                    saveRequests();
+                    updateBadges();
+                    renderDashboard();
+                    requestTableOutdated = true;
+                }
+                // Jangan gambar ulang tabel saat admin sedang mengetik Qty Approve
+                if (requestTableOutdated && !document.getElementById('requests-table-body')?.contains(document.activeElement)) {
+                    renderRequestsTable();
+                    requestTableOutdated = false;
+                }
+                if (arrived.length) {
+                    const first = arrived[0];
+                    const sender = first.picName || first.createdBy || 'pengguna';
+                    showToast(arrived.length === 1
+                        ? `Permintaan baru dari ${sender}: ${first.productName} (Qty: ${first.qty})`
+                        : `${arrived.length} permintaan baru, terakhir dari ${sender}`, 'warning');
+                }
+            } catch (err) {
+                console.warn('Gagal memeriksa permintaan baru:', err);
+            } finally {
+                requestCheckRunning = false;
+            }
+        }
+        setInterval(checkIncomingRequests, INCOMING_REQUEST_POLL_MS);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') checkIncomingRequests();
         });
         window.addEventListener('DOMContentLoaded', initializeThemeMode);
         window.addEventListener('DOMContentLoaded', initApp);
