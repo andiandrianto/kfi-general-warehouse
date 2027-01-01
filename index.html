@@ -4338,14 +4338,16 @@
                 return true;
             } catch (err) { console.warn('Gagal mengirim permintaan ke Google Sheet:', err); showToast('Permintaan tersimpan lokal, namun gagal sinkron ke server', 'error'); return false; }
         }
+        let statusRejectReason = '';
         async function pushRequestStatusToSpreadsheet(targetReq, productSku = '') {
             const webAppUrl = getSharedWebAppUrl();
             if (!webAppUrl || !targetReq) return false;
             try {
                 const actor = getCurrentOpnameActorName();
                 const res = await fetch(webAppUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'updateRequestStatus', sheetId: SHEET_ID, sheetName: REQUESTS_SHEET_NAME, id: targetReq.id, productId: targetReq.productId || '', productSku: productSku, productName: targetReq.productName, approvedQty: targetReq.approvedQty, status: targetReq.status, updatedBy: actor, updatedAt: getFormattedNow() }) });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const result = await res.json().catch(() => ({}));
+                if (result.success === false) statusRejectReason = String(result.error || '');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 return result.success !== false;
             } catch (err) { console.warn('Gagal memperbarui status permintaan di Google Sheet:', err); return false; }
         }
@@ -4861,11 +4863,21 @@
             if (nextStatus === 'Approved') {
                 const qtyInput = document.getElementById(`approve-qty-${reqId}`);
                 const approvedQty = qtyInput ? Math.max(0, parseInt(qtyInput.value, 10) || 0) : Math.max(0, Number(req.approvedQty ?? req.qty) || 0);
+                const previousApprovedQty = req.approvedQty;
                 req.approvedQty = approvedQty; req.status = 'Approved';
+                statusRejectReason = '';
                 const matchedProd = req.productId ? products.find((p) => p.id === req.productId) : products.find((p) => String(p.name || '').trim().toLowerCase() === String(req.productName || '').trim().toLowerCase());
                 if (matchedProd) { matchedProductSku = matchedProd.sku || ''; matchedProd.stock = Math.max(0, (Number(matchedProd.stock) || 0) - approvedQty); saveProducts(); }
                 saveRequests(); refreshAllUI();
                 const synced = await pushRequestStatusToSpreadsheet(req, matchedProductSku);
+                // Server menolak (mis. stok varian kurang): kembalikan ke Pending
+                if (!synced && /varian/i.test(statusRejectReason)) {
+                    req.status = 'Pending'; req.approvedQty = previousApprovedQty; saveRequests(); refreshAllUI();
+                    showToast(statusRejectReason, 'error');
+                    syncProductsFromSpreadsheet(false);
+                    return;
+                }
+                if (synced && req.variant) syncProductsFromSpreadsheet(false);
                 showToast(synced ? `Permintaan ${req.id} disetujui (Qty: ${approvedQty}) & tersinkron ke sheet` : `Permintaan ${req.id} disetujui (Qty Approve: ${approvedQty})`, 'success');
             } else {
                 req.status = 'Rejected'; saveRequests(); refreshAllUI();
