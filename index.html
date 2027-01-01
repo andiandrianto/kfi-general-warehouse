@@ -6090,6 +6090,8 @@
             }
         }
         function markOpenChatsRead() {
+            // Hanya ditandai dibaca bila tab tampil dan jendela Pesan sedang terbuka
+            if (document.visibilityState !== 'visible' || !document.getElementById('user-messages-list')?.getClientRects().length) return;
             const unread = buildChatThreads().filter((t) => openChatKeys.has(t.key))
                 .flatMap((t) => t.messages.filter((m) => !m.sent && !getMessageReadStateForCurrentUser(m.message)));
             unread.forEach((m) => markMessageAsRead(m.message.id));
@@ -6557,7 +6559,10 @@
         }
         setInterval(checkIncomingMessages, INCOMING_MESSAGE_POLL_MS);
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') checkIncomingMessages();
+            if (document.visibilityState === 'visible') {
+                markOpenChatsRead();
+                checkIncomingMessages();
+            }
         });
         // Cek permintaan secara berkala: admin menerima permintaan baru, user menerima hasil Approve/Reject
         const INCOMING_REQUEST_POLL_MS = 20 * 1000;
