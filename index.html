@@ -2582,8 +2582,30 @@
         }
         // Pisahkan isi kolom Variant: koma, titik koma, garis tegak, atau baris baru (koma desimal "1,5" tidak dipisah)
         function parseVariants(raw) {
-            const parts = String(raw ?? '').split(/[;|\n]|,(?!\d)|(?<!\d),/).map((v) => v.trim()).filter((v) => v && v !== '-');
-            return [...new Set(parts)];
+            return [...new Set(splitVariantEntries(raw).map((entry) => readVariantEntry(entry).name))];
+        }
+        function splitVariantEntries(raw) {
+            return String(raw ?? '').split(/[;|\n]|,(?!\d)|(?<!\d),|,(?=[^,;|\n]*[:=])/).map((v) => v.trim()).filter((v) => v && v !== '-');
+        }
+        // "L:10" atau "L=10" berarti varian L dengan stok 10; tanpa angka berarti stok tidak dicatat
+        function readVariantEntry(entry) {
+            const match = entry.match(/^(.*?\S)\s*[:=]\s*(\d+(?:[.,]\d+)?)$/);
+            return match ? { name: match[1], stock: Number(match[2].replace(',', '.')) } : { name: entry, stock: null };
+        }
+        function parseVariantStock(raw) {
+            return Object.fromEntries(splitVariantEntries(raw).map(readVariantEntry).filter((v) => v.stock !== null).map((v) => [v.name, v.stock]));
+        }
+        function getVariantStock(product, name) {
+            const map = product?.variantStock;
+            return map && Object.prototype.hasOwnProperty.call(map, name) ? map[name] : null;
+        }
+        function renderVariantStockChips(product) {
+            const chips = (product.variants || []).map((name) => {
+                const qty = getVariantStock(product, name);
+                const color = qty === 0 ? 'bg-rose-100 text-rose-700 border-rose-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+                return `<span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${color}">${escapeHtml(name)}${qty === null ? '' : `: ${qty}`}</span>`;
+            }).join('');
+            return chips ? `<div class="mt-1 flex flex-wrap gap-1">${chips}</div>` : '';
         }
         function getCartItemVariants(item) {
             const prod = products.find((p) => p.id === item.productId);
@@ -2636,7 +2658,8 @@
                 : resolveProductImageUrl(rawImage, sku || name.slice(0, 8));
             const id = String(normalized.id || sku || `sheet_p_${index + 1}`).trim();
             const variants = parseVariants(normalized.variant ?? normalized.varian);
-            return { id, variants, sku: sku || `SKU-${index + 1}`, name: name || sku, category, rack, stock, minStock, average, safetyStock, ospo, ospr, qtyPr, unit, price, notes, image };
+            const variantStock = parseVariantStock(normalized.variant ?? normalized.varian);
+            return { id, variants, variantStock, sku: sku || `SKU-${index + 1}`, name: name || sku, category, rack, stock, minStock, average, safetyStock, ospo, ospr, qtyPr, unit, price, notes, image };
         }
         function mapSheetRowToRequest(rawObj, index) {
             const normalized = {};
@@ -4491,6 +4514,7 @@
                             <div class="text-[11px] font-bold tracking-wider uppercase text-slate-400">${escapeHtml(p.sku)}</div>
                             <button type="button" ${canOpenDetailPopup ? `onclick="openImageLightbox('${escapeAttr(p.id)}')"` : 'disabled aria-disabled="true" title="Detail barang hanya tersedia untuk role admin"'}
                                 class="text-left text-sm sm:text-base font-extrabold text-slate-900 ${canOpenDetailPopup ? 'hover:text-indigo-600 cursor-pointer' : 'cursor-default select-none'} transition ${isGridView ? 'whitespace-normal break-words' : 'line-clamp-1'}">${escapeHtml(p.name)}</button>
+                            ${renderVariantStockChips(p)}
                             ${gridInfo}
                         </div>
                     </div>
@@ -5125,7 +5149,11 @@
                 const optionsHtml = !options.length
                     ? '<option value="">Tidak ada varian</option>'
                     : (needsChoice ? '<option value="">— Pilih varian —</option>' : '')
-                        + options.map((v) => `<option value="${escapeAttr(v)}" ${v === chosen ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
+                        + options.map((v) => {
+                            const qty = getVariantStock(products.find((p) => p.id === item.productId), v);
+                            const label = qty === null ? v : `${v} (${qty === 0 ? 'stok habis' : `stok ${qty}`})`;
+                            return `<option value="${escapeAttr(v)}" ${v === chosen ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                        }).join('');
                 const variantHtml = `<div class="mt-1.5 flex items-center gap-2"><span class="text-[11px] font-semibold text-slate-500">Variant${needsChoice ? ' <span class="text-rose-500">*</span>' : ''}</span><select ${needsChoice ? '' : 'disabled'} onchange="updateCartItemVariant(${idx}, this.value)" class="flex-1 min-w-0 px-2 py-1 text-xs font-semibold border rounded-lg disabled:opacity-50 disabled:cursor-not-allowed ${needsChoice && !chosen ? 'border-rose-400' : 'border-slate-300'}">${optionsHtml}</select>${needsChoice ? `<button type="button" onclick="addCartVariantLine(${idx})" class="text-[11px] font-bold text-indigo-600 whitespace-nowrap cursor-pointer">+ Varian lain</button>` : ''}</div>`;
                 const matchedProd = item.productId ? products.find((p) => p.id === item.productId) : null;
                 const thumbSrc = resolveProductImageUrl(item.image || matchedProd?.image, item.sku || matchedProd?.sku || 'ITEM');
