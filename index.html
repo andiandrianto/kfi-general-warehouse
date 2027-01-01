@@ -6559,12 +6559,13 @@
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') checkIncomingMessages();
         });
-        // Cek permintaan baru secara berkala untuk admin, tanpa perlu menekan Sync
+        // Cek permintaan secara berkala: admin menerima permintaan baru, user menerima hasil Approve/Reject
         const INCOMING_REQUEST_POLL_MS = 20 * 1000;
         let activeRequestWrites = 0;
         let requestWriteVersion = 0;
         let requestCheckRunning = false;
         let knownRequestKeys = null;
+        let knownRequestOwner = '';
         let requestTableOutdated = false;
         async function trackRequestWrite(write) {
             activeRequestWrites++;
@@ -6573,7 +6574,9 @@
         }
         function getRequestKey(r) { return `${r.id}|${r.productId}|${r.variant || ''}|${r.date}`; }
         async function checkIncomingRequests() {
-            if (!currentUser || !isCurrentUserAdmin()) { knownRequestKeys = null; return; }
+            if (!currentUser) { knownRequestKeys = null; return; }
+            const owner = String(currentUser.Username || '');
+            if (owner !== knownRequestOwner) { knownRequestKeys = null; knownRequestOwner = owner; }
             const webAppUrl = getSharedWebAppUrl();
             if (!webAppUrl || requestCheckRunning || activeRequestWrites) return;
             requestCheckRunning = true;
@@ -6588,7 +6591,7 @@
                 if (!mapped.length || !currentUser || versionAtStart !== requestWriteVersion) return;
 
                 if (!knownRequestKeys) knownRequestKeys = new Set(requests.map(getRequestKey));
-                const arrived = mapped.filter((r) => r.status === 'Pending' && !knownRequestKeys.has(getRequestKey(r)));
+                const arrived = isCurrentUserAdmin() ? mapped.filter((r) => r.status === 'Pending' && !knownRequestKeys.has(getRequestKey(r))) : [];
                 mapped.forEach((r) => knownRequestKeys.add(getRequestKey(r)));
 
                 // Pertahankan Qty Approve yang sedang diubah admin tetapi belum disetujui
@@ -6597,6 +6600,9 @@
                     const old = current.get(getRequestKey(r));
                     if (old && old.status === 'Pending' && r.status === 'Pending') r.approvedQty = old.approvedQty;
                 });
+                // Permintaan milik user yang baru saja diproses admin
+                const processed = isCurrentUserAdmin() ? [] : mapped.filter((r) => r.status !== 'Pending'
+                    && current.get(getRequestKey(r))?.status === 'Pending' && doesRequestBelongToCurrentUser(r));
                 const signature = (list) => list.map((r) => `${getRequestKey(r)}|${r.status}|${r.approvedQty}`).join('\n');
                 if (signature(mapped) !== signature(requests)) {
                     requests = mapped;
@@ -6609,6 +6615,13 @@
                 if (requestTableOutdated && !document.getElementById('requests-table-body')?.contains(document.activeElement)) {
                     renderRequestsTable();
                     requestTableOutdated = false;
+                }
+                if (processed.length) {
+                    const first = processed[0];
+                    const approved = first.status === 'Approved';
+                    showToast(processed.length === 1
+                        ? `Permintaan ${first.id} (${first.productName}) ${approved ? `disetujui, Qty: ${first.approvedQty}` : 'ditolak'}`
+                        : `${processed.length} permintaan Anda sudah diproses`, processed.length === 1 && !approved ? 'error' : 'success');
                 }
                 if (arrived.length) {
                     const first = arrived[0];
