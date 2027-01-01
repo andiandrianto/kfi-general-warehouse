@@ -2582,7 +2582,21 @@
         }
         // Pisahkan isi kolom Variant: koma, titik koma, garis tegak, atau baris baru (koma desimal "1,5" tidak dipisah)
         function parseVariants(raw) {
-            return [...new Set(splitVariantEntries(raw).map((entry) => readVariantEntry(entry).name))];
+            return [...new Set(splitVariantEntries(raw).map((entry) => readVariantEntry(entry).name))].sort(compareVariants);
+        }
+        // Urutan ukuran: S sampai 7XL lalu ALL SIZE; varian angka dari kecil ke besar; lainnya sesuai urutan asli
+        const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL', '7XL', 'ALLSIZE'];
+        function getVariantSortKey(name) {
+            const size = String(name).toUpperCase().replace(/[\s\-]/g, '').replace(/^XXXL$/, '3XL').replace(/^XXL$/, '2XL');
+            const rank = SIZE_ORDER.indexOf(size);
+            if (rank !== -1) return [0, rank];
+            const number = Number(String(name).replace(',', '.'));
+            return Number.isFinite(number) ? [1, number] : [2, 0];
+        }
+        function compareVariants(a, b) {
+            const [groupA, valueA] = getVariantSortKey(a);
+            const [groupB, valueB] = getVariantSortKey(b);
+            return groupA - groupB || valueA - valueB;
         }
         function splitVariantEntries(raw) {
             return String(raw ?? '').split(/[;|\n]|,(?!\d)|(?<!\d),|,(?=[^,;|\n]*[:=])/).map((v) => v.trim()).filter((v) => v && v !== '-');
