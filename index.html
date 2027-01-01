@@ -1137,6 +1137,7 @@
                                         <th class="sticky top-0 z-20 bg-slate-50/95 py-3.5 px-4 whitespace-nowrap">ID &amp; Tanggal</th>
                                         <th class="sticky top-0 z-20 bg-slate-50/95 py-3.5 px-4 whitespace-nowrap">Divisi / Cabang</th>
                                         <th class="sticky top-0 z-20 bg-slate-50/95 py-3.5 px-4 min-w-[260px]">Barang &amp; Keterangan</th>
+                                        <th class="sticky top-0 z-20 bg-slate-50/95 py-3.5 px-4 whitespace-nowrap">Variant</th>
                                         <th class="sticky top-0 z-20 bg-slate-50/95 py-3.5 px-4 whitespace-nowrap">Nama/No. Mesin</th>
                                         <th class="sticky top-0 z-20 bg-slate-50/95 py-3.5 px-4 whitespace-nowrap">PIC</th>
                                         <th class="sticky top-0 z-20 bg-slate-50/95 py-3.5 px-4 whitespace-nowrap">Jenis Pemakaian</th>
@@ -2579,6 +2580,33 @@
             imgEl.onerror = null;
             imgEl.src = createSvgPlaceholder('#eff6ff', '#2563eb', skuLabel || 'ITEM');
         }
+        // Pisahkan isi kolom Variant: koma, titik koma, garis tegak, atau baris baru (koma desimal "1,5" tidak dipisah)
+        function parseVariants(raw) {
+            const parts = String(raw ?? '').split(/[;|\n]|,(?!\d)|(?<!\d),/).map((v) => v.trim()).filter((v) => v && v !== '-');
+            return [...new Set(parts)];
+        }
+        function getCartItemVariants(item) {
+            const prod = products.find((p) => p.id === item.productId);
+            return prod ? (prod.variants || []) : (item.variants || []);
+        }
+        // Varian yang sah: otomatis bila hanya satu, wajib dipilih bila lebih dari satu
+        function getCartItemVariant(item) {
+            const options = getCartItemVariants(item);
+            if (options.length === 1) return options[0];
+            return options.includes(item.variant) ? item.variant : '';
+        }
+        function updateCartItemVariant(index, value) {
+            if (!cartItems[index]) return;
+            cartItems[index].variant = value;
+            document.getElementById('cart-modal-notification')?.classList.add('hidden');
+            renderCartItems();
+        }
+        function addCartVariantLine(index) {
+            const item = cartItems[index];
+            if (!item) return;
+            cartItems.splice(index + 1, 0, { ...item, variant: '', qty: 1 });
+            updateCartBadge(); renderCartItems();
+        }
         function mapSheetRowToProduct(rawObj, index) {
             const normalized = {};
             const rawValues = Object.values(rawObj || {});
@@ -2607,7 +2635,8 @@
                 ? serializeProductImages(imageList.map((url) => resolveProductImageUrl(url, sku || name.slice(0, 8))))
                 : resolveProductImageUrl(rawImage, sku || name.slice(0, 8));
             const id = String(normalized.id || sku || `sheet_p_${index + 1}`).trim();
-            return { id, sku: sku || `SKU-${index + 1}`, name: name || sku, category, rack, stock, minStock, average, safetyStock, ospo, ospr, qtyPr, unit, price, notes, image };
+            const variants = parseVariants(normalized.variant ?? normalized.varian);
+            return { id, variants, sku: sku || `SKU-${index + 1}`, name: name || sku, category, rack, stock, minStock, average, safetyStock, ospo, ospr, qtyPr, unit, price, notes, image };
         }
         function mapSheetRowToRequest(rawObj, index) {
             const normalized = {};
@@ -2628,6 +2657,7 @@
                 createdBy: String(normalized.usernamepembuat ?? normalized.requesterusername ?? normalized.dibuatoleh ?? normalized.createdby ?? normalized.username ?? normalized.user ?? '').trim(),
                 productId: String(normalized.productid ?? '').trim() || null,
                 productName: productName || 'Barang', qty, approvedQty,
+                variant: String(normalized.variant ?? normalized.varian ?? '').trim(),
                 notes: String(normalized.keterangan ?? normalized.notes ?? '').trim(),
                 usageType: String(normalized.jenispemakaian ?? normalized.usagetype ?? 'Preventive').trim() || 'Preventive',
                 machineName: String(normalized.namanomesin ?? normalized.machinename ?? normalized.machine ?? '').trim(),
@@ -4225,13 +4255,14 @@
                 showToast('Tidak ada data permintaan pada range tanggal ini', 'error');
                 return;
             }
-            const headers = ['ID', 'Tanggal', 'Divisi / Cabang', 'Barang', 'Kode Barang', 'Nama / No. Mesin', 'PIC', 'Jenis Pemakaian', 'Qty Req', 'Qty Approve', 'Status', 'Keterangan', 'Dibuat Oleh'];
+            const headers = ['ID', 'Tanggal', 'Divisi / Cabang', 'Barang', 'Kode Barang', 'Variant', 'Nama / No. Mesin', 'PIC', 'Jenis Pemakaian', 'Qty Req', 'Qty Approve', 'Status', 'Keterangan', 'Dibuat Oleh'];
             const rows = filtered.map((request) => [
                 request.id || '',
                 formatDisplayDateTime(request.date),
                 request.division || '',
                 request.productName || '',
                 request.productId || '',
+                request.variant || '',
                 request.machineName || '',
                 request.picName || request.createdBy || '',
                 request.usageType || 'Preventive',
@@ -4612,6 +4643,18 @@
                 return;
             }
             if (picNameInput) picNameInput.classList.remove('ring-2', 'ring-rose-500', 'border-rose-400');
+            const missingVariant = cartItems.filter((item) => getCartItemVariants(item).length > 1 && !getCartItemVariant(item));
+            if (missingVariant.length) {
+                const names = [...new Set(missingVariant.map((item) => item.name))].join(', ');
+                const variantNotif = document.getElementById('cart-modal-notification');
+                if (variantNotif) {
+                    variantNotif.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold border bg-rose-50 text-rose-700 border-rose-200';
+                    variantNotif.textContent = `Pilih varian terlebih dahulu untuk: ${names}`;
+                }
+                renderCartItems();
+                showToast('Varian barang belum dipilih', 'error');
+                return;
+            }
             const notifEl = document.getElementById('cart-modal-notification');
             if (notifEl) notifEl.classList.add('hidden');
             const cleanNotes = usageNotes;
@@ -4620,7 +4663,7 @@
             const createdRequests = [];
             cartItems.forEach((item) => {
                 const qty = Math.max(1, Number(item.qty) || 1);
-                const newReq = { id: getNextRequestNumber(), date: nowStr, division, picName, createdBy: currentUser?.Username || currentActor, machineName, usageType, productId: item.productId, productName: item.name, qty, approvedQty: qty, notes: cleanNotes, status: 'Pending' };
+                const newReq = { id: getNextRequestNumber(), date: nowStr, division, picName, createdBy: currentUser?.Username || currentActor, machineName, usageType, productId: item.productId, productName: item.name, variant: getCartItemVariant(item), qty, approvedQty: qty, notes: cleanNotes, status: 'Pending' };
                 requests.unshift(newReq); createdRequests.push(newReq);
             });
             const count = cartItems.length;
@@ -4702,7 +4745,7 @@
             }) : [];
             const canApproveOrReject = isCurrentUserAdmin();
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-sm text-slate-400">Tidak ada data permintaan pada filter ini</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-sm text-slate-400">Tidak ada data permintaan pada filter ini</td></tr>`;
                 if (paginationBar) paginationBar.classList.add('hidden');
                 return;
             }
@@ -4743,6 +4786,7 @@
                             </div>
                         </div>`;
                     })()}</td>
+                    <td class="py-3.5 px-4"><span class="font-semibold text-slate-700">${escapeHtml(r.variant || '-')}</span></td>
                     <td class="py-3.5 px-4"><span class="font-semibold text-slate-700">${escapeHtml(machineName)}</span></td>
                     <td class="py-3.5 px-4"><span class="font-semibold text-slate-700">${escapeHtml(picName)}</span></td>
                     <td class="py-3.5 px-4"><span class="inline-flex px-2.5 py-1 rounded-lg border text-xs font-bold ${usageBadge}">${escapeHtml(usageType)}</span></td>
@@ -5075,13 +5119,21 @@
             if (!listEl) return;
             if (!Array.isArray(cartItems) || cartItems.length === 0) { listEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">Keranjang permintaan masih kosong</div>`; return; }
             listEl.innerHTML = cartItems.map((item, idx) => {
+                const options = getCartItemVariants(item);
+                const chosen = getCartItemVariant(item);
+                const needsChoice = options.length > 1;
+                const optionsHtml = !options.length
+                    ? '<option value="">Tidak ada varian</option>'
+                    : (needsChoice ? '<option value="">— Pilih varian —</option>' : '')
+                        + options.map((v) => `<option value="${escapeAttr(v)}" ${v === chosen ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
+                const variantHtml = `<div class="mt-1.5 flex items-center gap-2"><span class="text-[11px] font-semibold text-slate-500">Variant${needsChoice ? ' <span class="text-rose-500">*</span>' : ''}</span><select ${needsChoice ? '' : 'disabled'} onchange="updateCartItemVariant(${idx}, this.value)" class="flex-1 min-w-0 px-2 py-1 text-xs font-semibold border rounded-lg disabled:opacity-50 disabled:cursor-not-allowed ${needsChoice && !chosen ? 'border-rose-400' : 'border-slate-300'}">${optionsHtml}</select>${needsChoice ? `<button type="button" onclick="addCartVariantLine(${idx})" class="text-[11px] font-bold text-indigo-600 whitespace-nowrap cursor-pointer">+ Varian lain</button>` : ''}</div>`;
                 const matchedProd = item.productId ? products.find((p) => p.id === item.productId) : null;
                 const thumbSrc = resolveProductImageUrl(item.image || matchedProd?.image, item.sku || matchedProd?.sku || 'ITEM');
                 const skuLabel = item.sku || matchedProd?.sku || 'SKU';
                 return `<div class="py-3 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center overflow-hidden shrink-0"><img src="${escapeAttr(thumbSrc)}" alt="${escapeHtml(item.name || 'Barang')}" referrerpolicy="no-referrer" loading="lazy" onerror="handleProductImgError(this, '${escapeAttr(skuLabel)}')" class="w-full h-full object-contain"></div>
-                        <div class="min-w-0"><div class="text-[11px] font-bold text-indigo-600">${escapeHtml(skuLabel)}</div><div class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(item.name || 'Barang')}</div><div class="text-[11px] text-slate-400">Satuan: ${escapeHtml(item.unit || 'PCS')}</div></div>
+                        <div class="min-w-0"><div class="text-[11px] font-bold text-indigo-600">${escapeHtml(skuLabel)}</div><div class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(item.name || 'Barang')}</div><div class="text-[11px] text-slate-400">Satuan: ${escapeHtml(item.unit || 'PCS')}</div>${variantHtml}</div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <input type="number" min="1" value="${Number(item.qty) || 1}" onfocus="this.select()" onclick="this.select()" onchange="updateCartItemQty(${idx}, this.value)" class="w-16 px-2 py-1 text-center text-xs font-bold border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
